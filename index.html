@@ -511,13 +511,21 @@
             closeModal();
         }
 
+        // Сначала точный GPS, при неудаче (не отказ в доступе) — грубое определение по сети/Wi-Fi
+        function getPosition(onOk, onFail) {
+            navigator.geolocation.getCurrentPosition(onOk, err => {
+                if (err.code === 1) return onFail(err);
+                navigator.geolocation.getCurrentPosition(onOk, onFail, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+            }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+        }
+
         function findNearestStop() {
             if (!navigator.geolocation) return alert('Геолокация не поддерживается этим браузером.');
             const btn = $('nearBtn');
             const reset = () => { btn.disabled = false; btn.textContent = '📡 Ближайшая остановка'; };
             btn.disabled = true; btn.textContent = '📡 Определяем…';
 
-            navigator.geolocation.getCurrentPosition(pos => {
+            getPosition(pos => {
                 reset();
                 const { latitude, longitude } = pos.coords;
                 const routes = data[currentDay];
@@ -552,7 +560,7 @@
                 if (err.code === 1) alert('Доступ к геопозиции запрещён. Разрешите его в настройках браузера для этого сайта.');
                 else if (err.code === 3) alert('Не удалось определить местоположение вовремя. Попробуйте ещё раз.');
                 else alert('Не удалось определить местоположение.');
-            }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+            });
         }
 
         // ---------- Запуск ----------
