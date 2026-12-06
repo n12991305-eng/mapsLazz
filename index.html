@@ -118,7 +118,6 @@
             ]
         };
 
-        // Исправленные координаты для Балакова (вдоль дорог)
         const stopCoords = {
             "Улица 20 лет ВЛКСМ": [52.0251, 47.7924], "Старый рынок": [52.0281, 47.7954],
             "Кинотеатр «Космос»": [52.0305, 47.8035], "Улица Титова": [52.0275, 47.8110],
@@ -240,7 +239,6 @@
         }
         function closeModal() { document.getElementById('modal').classList.remove('active'); }
 
-        // --- КАРТА С БЕСПЛАТНЫМ OPENSTREETMAP (БЕЗ КЛЮЧЕЙ) ---
         function openMap() {
             const active = data[currentDay].find(r => r.id === currentRouteId);
             const stops = currentDirection === 'left' ? active.stopsLeft : active.stopsRight;
@@ -257,11 +255,9 @@
                 mapInstance = L.map('map').setView([52.033, 47.798], 12);
                 setTimeout(() => { mapInstance.invalidateSize(); }, 300);
 
-                // БЕСПЛАТНЫЙ СЕРВЕР OPENSTREETMAP
                 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     attribution: '© OpenStreetMap',
-                    maxZoom: 19,
-                    referrerPolicy: 'no-referrer'
+                    maxZoom: 19
                 }).addTo(mapInstance);
 
                 let routePoints = [], allBounds = [];
