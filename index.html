@@ -3,40 +3,80 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- PWA Настройки -->
     <meta name="theme-color" content="#ffffff">
-    <title>Расписание автобусов</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     
-    <!-- ПОДКЛЮЧАЕМ БЕСПЛАТНУЮ БИБЛИОТЕКУ LEAFLET -->
+    <title>Автобусы Балаково</title>
+    
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     
     <style>
+        /* ТЕМЫ */
+        :root {
+            --bg: #f2f2f2;
+            --card: #ffffff;
+            --text: #000000;
+            --text-muted: #666666;
+            --border: #ddd;
+            --accent: #007bff;
+            --success: #d4edda;
+            --success-text: #155724;
+        }
+
+        [data-theme="dark"] {
+            --bg: #121212;
+            --card: #1e1e1e;
+            --text: #ffffff;
+            --text-muted: #aaaaaa;
+            --border: #333;
+            --accent: #3b82f6;
+            --success: rgba(16, 185, 129, 0.2);
+            --success-text: #10b981;
+        }
+
         body {
             font-family: Arial, sans-serif;
-            background-color: #f2f2f2;
-            color: #000000;
+            background-color: var(--bg);
+            color: var(--text);
             margin: 0;
             padding: 15px;
             display: flex;
             flex-direction: column;
             gap: 15px;
+            transition: background 0.3s, color 0.3s;
         }
 
         .header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: #ffffff;
+            background: var(--card);
             padding: 15px;
             border-radius: 10px;
             box-shadow: 0 2px 5px rgba(0,0,0,0.05);
         }
-        .header h1 { font-size: 20px; margin: 0; }
-        .clock { font-size: 18px; font-weight: bold; color: #007bff; }
+        .header h1 { font-size: 20px; margin: 0; display: flex; align-items: center; gap: 10px; }
+        .clock { font-size: 18px; font-weight: bold; color: var(--accent); }
+        .theme-btn { background: none; border: none; font-size: 20px; cursor: pointer; padding: 0; }
+
+        .search-box {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            font-size: 15px;
+            box-sizing: border-box;
+        }
 
         .day-toggle {
             display: flex;
-            background: #ffffff;
+            background: var(--card);
             border-radius: 10px;
             padding: 5px;
             box-shadow: 0 2px 5px rgba(0,0,0,0.05);
@@ -48,11 +88,11 @@
             background: none;
             font-size: 16px;
             font-weight: bold;
-            color: #666;
+            color: var(--text-muted);
             border-radius: 8px;
             cursor: pointer;
         }
-        .day-btn.active { background: #007bff; color: #ffffff; }
+        .day-btn.active { background: var(--accent); color: #ffffff; }
 
         .route-tabs {
             display: flex;
@@ -63,19 +103,19 @@
         .route-tabs::-webkit-scrollbar { display: none; }
         .route-btn {
             padding: 10px 15px;
-            background: #ffffff;
-            border: 1px solid #ddd;
+            background: var(--card);
+            border: 1px solid var(--border);
             border-radius: 8px;
             font-size: 14px;
             font-weight: bold;
             white-space: nowrap;
             cursor: pointer;
-            color: #333;
+            color: var(--text);
         }
         .route-btn.active {
-            background: #e6f0ff;
-            border-color: #007bff;
-            color: #007bff;
+            background: rgba(0, 123, 255, 0.1);
+            border-color: var(--accent);
+            color: var(--accent);
         }
 
         .schedule {
@@ -84,7 +124,7 @@
             gap: 10px;
         }
         .column {
-            background: #ffffff;
+            background: var(--card);
             padding: 10px;
             border-radius: 10px;
             box-shadow: 0 2px 5px rgba(0,0,0,0.05);
@@ -93,30 +133,45 @@
             border: 2px solid transparent;
             transition: 0.2s;
         }
-        .column.selected { border-color: #007bff; }
+        .column.selected { border-color: var(--accent); }
         .column-title {
             font-size: 13px;
             font-weight: bold;
-            color: #666;
+            color: var(--text-muted);
             margin-bottom: 10px;
             padding-bottom: 10px;
-            border-bottom: 2px solid #f2f2f2;
+            border-bottom: 2px solid var(--bg);
         }
 
         .time-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
-        .time-item { padding: 10px; background: #f9f9f9; border-radius: 8px; font-size: 16px; font-weight: bold; }
-        .time-item.next { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-        .next-label { display: block; font-size: 10px; text-transform: uppercase; margin-top: 4px; }
+        .time-item { 
+            padding: 10px; 
+            background: var(--bg); 
+            border-radius: 8px; 
+            font-size: 16px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            transition: 0.2s;
+        }
+        .time-item:active { transform: scale(0.95); }
+        .time-item.next { 
+            background: var(--success); 
+            color: var(--success-text); 
+            border: 1px solid var(--success-text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .countdown { font-size: 11px; margin-top: 4px; opacity: 0.9; }
 
         .buttons-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 10px;
         }
-        
         .action-btn {
             padding: 15px 5px;
-            background: #007bff;
+            background: var(--accent);
             color: #ffffff;
             border: none;
             border-radius: 10px;
@@ -130,93 +185,34 @@
             gap: 5px;
         }
         .action-btn.map { background: #28a745; }
+        .action-btn.near { background: #ff9800; grid-column: span 2; }
 
-        /* Окно с остановками */
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.5);
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            z-index: 1000;
-        }
+        /* Модалки */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; padding: 20px; z-index: 1000; }
         .modal.active { display: flex; }
-        .modal-box {
-            background: #ffffff;
-            width: 100%;
-            max-width: 400px;
-            max-height: 80vh;
-            border-radius: 15px;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-        .modal-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-            border-bottom: 1px solid #eee;
-            padding-bottom: 10px;
-        }
-        .modal-header h2 { font-size: 18px; margin: 0; }
-        .close-btn { background: #eee; border: none; padding: 5px 10px; border-radius: 5px; font-size: 16px; cursor: pointer; }
-        
+        .modal-box { background: var(--card); color: var(--text); width: 100%; max-width: 400px; max-height: 80vh; border-radius: 15px; padding: 20px; display: flex; flex-direction: column; overflow: hidden; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        .close-btn { background: var(--bg); color: var(--text); border: none; padding: 5px 10px; border-radius: 5px; font-size: 16px; cursor: pointer; }
         .stops-list { overflow-y: auto; list-style: none; padding: 0; margin: 0; }
-        .stop-item { padding: 10px 0; border-bottom: 1px solid #eee; font-size: 15px; display: flex; align-items: center; gap: 10px; }
-        .stop-item::before { content: '•'; color: #007bff; font-size: 24px; line-height: 1; }
-        .empty-msg { text-align: center; color: #888; font-style: italic; padding: 20px 0; }
+        .stop-item { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 15px; display: flex; align-items: center; gap: 10px; }
+        .stop-item::before { content: '•'; color: var(--accent); font-size: 24px; line-height: 1; }
+        .empty-msg { text-align: center; color: var(--text-muted); font-style: italic; padding: 20px 0; }
 
-        /* Окно с картой */
-        .map-modal {
-            display: none;
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: #fff;
-            z-index: 2000;
-            flex-direction: column;
-        }
+        .map-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--card); z-index: 2000; flex-direction: column; }
         .map-modal.active { display: flex; }
-        .map-header {
-            padding: 15px;
-            background: #fff;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-            z-index: 2001;
-        }
-        .map-header h2 { font-size: 18px; margin: 0; }
+        .map-header { padding: 15px; background: var(--card); display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 2001; }
         #map { width: 100%; flex: 1; }
-        
-        .loading-spinner {
-            position: absolute;
-            bottom: 20px; left: 50%;
-            transform: translateX(-50%);
-            font-size: 14px;
-            color: #007bff;
-            font-weight: bold;
-            z-index: 2002;
-            background: #ffffff;
-            padding: 10px 20px;
-            border-radius: 20px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
-            border: 1px solid #007bff;
-            text-align: center;
-            width: 80%;
-            max-width: 300px;
-        }
+        .loading-spinner { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); font-size: 14px; color: #ffffff; font-weight: bold; z-index: 2002; background: rgba(0,0,0,0.8); padding: 10px 20px; border-radius: 20px; text-align: center; }
     </style>
 </head>
 <body>
 
     <div class="header">
-        <h1>Расписание</h1>
+        <h1>Автобусы <button class="theme-btn" onclick="toggleTheme()" id="themeBtn">🌙</button></h1>
         <div class="clock" id="clock">--:--</div>
     </div>
+
+    <input type="text" class="search-box" id="searchBox" placeholder="Поиск по остановке (например, Космос)..." oninput="searchRoutes(this.value)">
 
     <div class="day-toggle">
         <button class="day-btn active" onclick="changeDay('weekdays')">Будни</button>
@@ -237,30 +233,21 @@
     </div>
 
     <div class="buttons-grid">
-        <button class="action-btn" onclick="showStops()">📍 Список остановок</button>
-        <button class="action-btn map" onclick="openMap()">🗺️ Карта и маршрут</button>
+        <button class="action-btn" onclick="showStops()">📍 Остановки</button>
+        <button class="action-btn map" onclick="openMap()">🗺️ Маршрут</button>
+        <button class="action-btn near" onclick="findNearestStop()">📡 Ближайшая остановка</button>
     </div>
 
-    <!-- Модалка остановок -->
     <div class="modal" id="modal">
         <div class="modal-box">
-            <div class="modal-header">
-                <h2 id="modalTitle">Остановки</h2>
-                <button class="close-btn" onclick="closeModal()">Закрыть</button>
-            </div>
+            <div class="modal-header"><h2 id="modalTitle">Остановки</h2><button class="close-btn" onclick="closeModal()">Закрыть</button></div>
             <ul class="stops-list" id="stopsList"></ul>
         </div>
     </div>
 
-    <!-- Модалка карты -->
     <div class="map-modal" id="mapModal">
-        <div class="map-header">
-            <h2>Маршрут на карте</h2>
-            <button class="close-btn" onclick="closeMap()">Закрыть</button>
-        </div>
-        <div id="map">
-            <div class="loading-spinner" id="mapLoading">Поиск остановок...</div>
-        </div>
+        <div class="map-header"><h2>Маршрут на карте</h2><button class="close-btn" onclick="closeMap()">Закрыть</button></div>
+        <div id="map"><div class="loading-spinner" id="mapLoading">Загрузка...</div></div>
     </div>
 
     <script>
@@ -273,18 +260,41 @@
                 { id: "202_7", name: "202 (7 мкр-н)", leftTitle: "Из Балакова", rightTitle: "Из Ивановки", leftTimes: ["5:50", "7:10", "8:30", "10:50"], rightTimes: ["6:33", "7:53", "9:13", "11:33"], stopsLeft: ["7-й микрорайон", "Колизей", "Колосок", "Словакия", "Микрорайон 8А", "Лицей №1", "Саратовское шоссе", "Профилакторий", "Лицей №38", "Рынок 4Б", "СТО", "Улица Шевченко", "Кинотеатр «Россия»", "Рынок", "Башмачок", "АТК-1", "1-й микрорайон", "УДСР", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз"], stopsRight: ["Улица Лесхоз", "Дачная", "Аптечный переулок", "УДСР", "Турист", "Почта", "Кинотеатр «Россия»", "Универсам", "Кинотеатр «Россия»", "Почта", "УДСР", "Турист", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз", "СПТУ-58"] }
             ],
             weekends: [
-                { id: "121_st", name: "121 (Ст.город)", leftTitle: "Из Балакова", rightTitle: "Из Кр. Яра", leftTimes: [], rightTimes: [], stopsLeft: [], stopsRight: [] },
+                // ИСПРАВЛЕНО: 121 маршрут теперь работает по выходным как в будни
+                { id: "121_st", name: "121 (Ст.город)", leftTitle: "Из Балакова", rightTitle: "Из Кр. Яра", leftTimes: ["5:35", "7:25", "9:15", "12:10", "14:55", "17:00", "18:50"], rightTimes: ["6:30", "8:20", "10:10", "13:05", "15:50", "17:55", "19:45"], stopsLeft: ["Улица 20 лет ВЛКСМ", "Старый рынок", "Октябрь", "Детский мир", "Одежда", "Кинотеатр «Космос»", "Улица Титова", "Шлюзы", "1-й микрорайон", "УДСР", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз", "Ивановка (СПТУ-58)", "База", "Дачи Химик-2", "Верхняя улица", "Сбросной канал", "Красный Яр-1", "Красный Яр-2", "Управление", "Магазин", "Трудовой переулок", "Улица Гагарина", "Рабочий переулок", "Подсобное хозяйство"], stopsRight: [] },
+                
                 { id: "201_st", name: "201 (Ст.город)", leftTitle: "Из Балакова", rightTitle: "Из Ивановки", leftTimes: ["7:10", "11:30", "14:25", "16:45"], rightTimes: ["7:45", "12:05", "15:00", "17:20"], stopsLeft: ["Улица 20 лет ВЛКСМ", "Старый рынок", "Кинотеатр «Октябрь»", "«Детский мир»", "«Новинка»", "Кинотеатр «Космос»", "Улица Титова", "Шлюзы", "1-й микрорайон", "УДСР", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз", "Ивановка (СПТУ-58)"], stopsRight: [] },
                 { id: "121_7", name: "121 (7 мкр-н)", leftTitle: "Из Балакова", rightTitle: "Из Кр. Яра", leftTimes: ["6:20", "8:10", "13:35", "17:42"], rightTimes: ["7:15", "9:05", "14:30", "18:37"], stopsLeft: ["7-й микрорайон", "Колизей", "Колосок", "Словакия", "Микрорайон 8А", "Лицей №1", "Саратовское шоссе", "СТО", "Улица Шевченко", "Башмак", "УДСР", "Нефтебаза", "Новое кладбище", "Дачная", "Улица Лесхоз", "Ивановка — СПТУ-58", "База", "Дачи «Химик-2»", "Верхняя улица", "Сбросной канал", "Управление", "Магазин", "Трудовой переулок", "Улица Гагарина", "Рабочий переулок", "Подсобное хозяйство"], stopsRight: [] },
                 { id: "202_7", name: "202 (7 мкр-н)", leftTitle: "Из Балакова", rightTitle: "Из Ивановки", leftTimes: ["5:50", "7:10", "8:30", "10:50"], rightTimes: ["6:23", "7:53", "9:13", "11:33"], stopsLeft: ["7-й микрорайон", "Колизей", "Колосок", "Словакия", "Микрорайон 8А", "Лицей №1", "Саратовское шоссе", "Профилакторий", "Лицей №38", "Рынок 4Б", "СТО", "Улица Шевченко", "Кинотеатр «Россия»", "Рынок", "Башмачок", "АТК-1", "1-й микрорайон", "УДСР", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз"], stopsRight: ["Улица Лесхоз", "Дачная", "Аптечный переулок", "УДСР", "Турист", "Почта", "Кинотеатр «Россия»", "Универсам", "Кинотеатр «Россия»", "Почта", "УДСР", "Турист", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз", "СПТУ-58"] }
             ]
         };
 
-        let currentDay = 'weekdays';
-        let currentRouteId = '121_st';
+        const stopCoords = {
+            "Кинотеатр «Космос»": [52.033, 47.798],
+            "1-й микрорайон": [52.025, 47.810],
+            "7-й микрорайон": [52.050, 47.800]
+        };
+
+        let currentDay = localStorage.getItem('savedDay') || 'weekdays';
+        let currentRouteId = localStorage.getItem('savedRoute') || '121_st';
         let currentDirection = 'left';
         let mapInstance = null;
         let markersLayer = null; 
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.body.setAttribute('data-theme', savedTheme);
+            document.getElementById('themeBtn').innerText = savedTheme === 'dark' ? '☀️' : '🌙';
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', savedTheme === 'dark' ? '#121212' : '#ffffff');
+        }
+        initTheme();
+
+        function toggleTheme() {
+            const current = document.body.getAttribute('data-theme');
+            const newTheme = current === 'dark' ? 'light' : 'dark';
+            localStorage.setItem('theme', newTheme);
+            initTheme();
+        }
 
         setInterval(() => {
             const now = new Date();
@@ -292,14 +302,26 @@
         }, 1000);
 
         function getNextBus(times) {
-            if (!times || times.length === 0) return null;
+            if (!times || times.length === 0) return { next: null, mins: 0 };
             const now = new Date();
             const currentMins = now.getHours() * 60 + now.getMinutes();
             for (let t of times) {
                 const [h, m] = t.split(':').map(Number);
-                if (h * 60 + m >= currentMins) return t;
+                const busMins = h * 60 + m;
+                if (busMins >= currentMins) return { next: t, mins: busMins - currentMins };
             }
-            return null;
+            return { next: null, mins: 0 };
+        }
+
+        function formatMins(mins) {
+            if (mins === 0) return 'Уезжает!';
+            if (mins < 60) return `Через ${mins} мин`;
+            return `Через ${Math.floor(mins/60)} ч ${mins%60} мин`;
+        }
+
+        function copyTime(time) {
+            navigator.clipboard.writeText(time).then(() => alert(`Время ${time} скопировано!`));
+            if (navigator.vibrate) navigator.vibrate(50);
         }
 
         function render() {
@@ -310,7 +332,11 @@
                 const btn = document.createElement('button');
                 btn.className = `route-btn ${r.id === currentRouteId ? 'active' : ''}`;
                 btn.innerText = r.name;
-                btn.onclick = () => { currentRouteId = r.id; render(); };
+                btn.onclick = () => { 
+                    currentRouteId = r.id; 
+                    localStorage.setItem('savedRoute', currentRouteId);
+                    render(); 
+                };
                 tabs.appendChild(btn);
             });
 
@@ -318,24 +344,33 @@
             document.getElementById('titleLeft').innerText = active.leftTitle;
             document.getElementById('titleRight').innerText = active.rightTitle;
 
-            const leftNext = getNextBus(active.leftTimes);
+            const leftInfo = getNextBus(active.leftTimes);
             document.getElementById('listLeft').innerHTML = active.leftTimes.length 
-                ? active.leftTimes.map(t => `<li class="time-item ${t === leftNext ? 'next' : ''}">${t}${t === leftNext ? '<span class="next-label">Следующий</span>' : ''}</li>`).join('')
+                ? active.leftTimes.map(t => `
+                    <li class="time-item ${t === leftInfo.next ? 'next' : ''}" onclick="copyTime('${t}')">
+                        ${t}
+                        ${t === leftInfo.next ? `<span class="countdown">${formatMins(leftInfo.mins)}</span>` : ''}
+                    </li>`).join('')
                 : '<div class="empty-msg">Нет рейсов</div>';
 
-            const rightNext = getNextBus(active.rightTimes);
+            const rightInfo = getNextBus(active.rightTimes);
             document.getElementById('listRight').innerHTML = active.rightTimes.length 
-                ? active.rightTimes.map(t => `<li class="time-item ${t === rightNext ? 'next' : ''}">${t}${t === rightNext ? '<span class="next-label">Следующий</span>' : ''}</li>`).join('')
+                ? active.rightTimes.map(t => `
+                    <li class="time-item ${t === rightInfo.next ? 'next' : ''}" onclick="copyTime('${t}')">
+                        ${t}
+                        ${t === rightInfo.next ? `<span class="countdown">${formatMins(rightInfo.mins)}</span>` : ''}
+                    </li>`).join('')
                 : '<div class="empty-msg">Нет рейсов</div>';
         }
 
         function changeDay(day) {
             currentDay = day;
+            localStorage.setItem('savedDay', currentDay);
             document.querySelectorAll('.day-btn').forEach((btn, i) => {
                 btn.classList.toggle('active', (day === 'weekdays' && i === 0) || (day === 'weekends' && i === 1));
             });
             const routes = data[currentDay];
-            if (routes.find(r => r.id === currentRouteId).leftTimes.length === 0 && routes.find(r => r.id === currentRouteId).rightTimes.length === 0) {
+            if (routes.find(r => r.id === currentRouteId).leftTimes.length === 0) {
                 currentRouteId = routes[1] ? routes[1].id : routes[0].id;
             }
             render();
@@ -347,168 +382,127 @@
             document.getElementById('colRight').classList.toggle('selected', dir === 'right');
         }
 
+        function searchRoutes(query) {
+            const routes = data[currentDay];
+            const tabs = document.getElementById('routeTabs');
+            const q = query.toLowerCase().trim();
+            
+            tabs.innerHTML = '';
+            routes.forEach(r => {
+                const matchName = r.name.toLowerCase().includes(q);
+                const matchStops = [...r.stopsLeft, ...r.stopsRight].some(s => s.toLowerCase().includes(q));
+                
+                if (q === '' || matchName || matchStops) {
+                    const btn = document.createElement('button');
+                    btn.className = `route-btn ${r.id === currentRouteId ? 'active' : ''}`;
+                    btn.innerText = r.name;
+                    btn.onclick = () => { currentRouteId = r.id; render(); };
+                    tabs.appendChild(btn);
+                }
+            });
+            if (tabs.innerHTML === '') tabs.innerHTML = '<div class="empty-msg">Ничего не найдено</div>';
+        }
+
         function showStops() {
             const active = data[currentDay].find(r => r.id === currentRouteId);
             const stops = currentDirection === 'left' ? active.stopsLeft : active.stopsRight;
-            
             document.getElementById('modalTitle').innerText = currentDirection === 'left' ? active.leftTitle : active.rightTitle;
             const list = document.getElementById('stopsList');
-            
-            if (!stops || stops.length === 0) {
-                list.innerHTML = '<div class="empty-msg">Список остановок пока не добавлен.</div>';
-            } else {
-                list.innerHTML = stops.map(s => `<li class="stop-item">${s}</li>`).join('');
-            }
+            list.innerHTML = (!stops || stops.length === 0) ? '<div class="empty-msg">Нет данных.</div>' : stops.map(s => `<li class="stop-item">${s}</li>`).join('');
             document.getElementById('modal').classList.add('active');
         }
+        function closeModal() { document.getElementById('modal').classList.remove('active'); }
 
-        function closeModal() {
-            document.getElementById('modal').classList.remove('active');
-        }
-
-        // --- ЛОГИКА КАРТЫ (LEAFLET + OSRM) ---
         function openMap() {
             const active = data[currentDay].find(r => r.id === currentRouteId);
             const stops = currentDirection === 'left' ? active.stopsLeft : active.stopsRight;
-
-            if (!stops || stops.length === 0) {
-                alert("Для этого направления нет списка остановок.");
-                return;
-            }
+            if (!stops || stops.length === 0) return alert("Нет остановок.");
 
             document.getElementById('mapModal').classList.add('active');
             const loadingEl = document.getElementById('mapLoading');
             loadingEl.style.display = 'block';
-            loadingEl.innerText = `Поиск остановок (0 из ${stops.length})...`;
+            loadingEl.innerText = 'Поиск остановок...';
 
             setTimeout(() => {
-                if (mapInstance) { mapInstance.remove(); }
-
+                if (mapInstance) mapInstance.remove();
                 mapInstance = L.map('map').setView([52.033, 47.798], 11);
-
-                L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
-                    attribution: '© OpenStreetMap',
-                    referrerPolicy: 'no-referrer'
-                }).addTo(mapInstance);
-
+                L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', { referrerPolicy: 'no-referrer' }).addTo(mapInstance);
                 markersLayer = L.layerGroup().addTo(mapInstance);
                 
-                let routePoints = [];
-                let allBounds = [];
-                let foundCount = 0;
-
+                let routePoints = [], allBounds = [], foundCount = 0;
                 mapInstance.locate({ setView: false });
-
-                mapInstance.on('locationfound', function(e) {
-                    L.circleMarker(e.latlng, {
-                        radius: 8, fillColor: "#007bff", color: "#fff", weight: 2, opacity: 1, fillOpacity: 0.8
-                    }).addTo(mapInstance).bindPopup("Вы здесь");
-                    allBounds.push(e.latlng); 
-                });
+                mapInstance.on('locationfound', e => { L.circleMarker(e.latlng, {radius: 8, fillColor: "#007bff", color: "#fff", weight: 2}).addTo(mapInstance); allBounds.push(e.latlng); });
 
                 const processStop = (index) => {
                     if (index >= stops.length) {
-                        loadingEl.innerText = "Строим маршрут по дорогам...";
-                        
-                        // КОГДА ВСЁ НАЙДЕНО: Строим настоящий маршрут по дорогам через OSRM
                         if (routePoints.length > 1) {
-                            drawRouteOnRoads(routePoints, allBounds, loadingEl);
-                        } else {
-                            loadingEl.style.display = 'none';
-                            if (allBounds.length > 0) mapInstance.fitBounds(allBounds, { padding: [40, 40] });
-                        }
+                            loadingEl.innerText = "Строим маршрут...";
+                            const coordsString = routePoints.map(p => `${p[1]},${p[0]}`).join(';');
+                            fetch(`https://router.project-osrm.org/route/v1/driving/${coordsString}?overview=full&geometries=geojson`)
+                                .then(res => res.json()).then(data => {
+                                    loadingEl.style.display = 'none';
+                                    if (data.code === 'Ok') L.geoJSON(data.routes[0].geometry, { style: { color: '#007bff', weight: 5 } }).addTo(mapInstance);
+                                    mapInstance.fitBounds(allBounds, { padding: [40, 40] });
+                                }).catch(() => { loadingEl.style.display = 'none'; L.polyline(routePoints, {color: '#007bff'}).addTo(mapInstance); mapInstance.fitBounds(allBounds); });
+                        } else { loadingEl.style.display = 'none'; mapInstance.fitBounds(allBounds); }
                         return;
                     }
-
                     const stopName = stops[index];
-                    // Умный поиск: пробуем Балаково + Название. Если не вышло, пробуем просто Название.
-                    let query = encodeURIComponent(`Балаково, ${stopName}`);
-                    
-                    fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${query}&limit=1`)
-                        .then(res => res.json())
-                        .then(data => {
+                    fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent('Балаково, ' + stopName)}&limit=1`)
+                        .then(res => res.json()).then(data => {
                             if (data && data.length > 0) {
-                                addStopToMap(data[0].lat, data[0].lon, stopName);
-                            } else {
-                                // Второй шанс (если не нашлось в Балаково)
-                                return fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(stopName)}&limit=1`)
-                                    .then(r => r.json())
-                                    .then(data2 => {
-                                        if (data2 && data2.length > 0) {
-                                            addStopToMap(data2[0].lat, data2[0].lon, stopName);
-                                        }
-                                    });
+                                const coords = [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+                                routePoints.push(coords); allBounds.push(coords);
+                                L.marker(coords, {icon: L.divIcon({html: '<div style="background:#dc3545;width:14px;height:14px;border-radius:50%;border:2px solid white;"></div>', iconSize:[14,14]})}).addTo(markersLayer).bindPopup(stopName);
                             }
-                        })
-                        .catch(err => console.log("Ошибка поиска", err))
-                        .finally(() => {
                             setTimeout(() => processStop(index + 1), 300);
-                        });
+                        }).catch(() => setTimeout(() => processStop(index + 1), 300));
                 };
-
-                const addStopToMap = (lat, lon, stopName) => {
-                    const coords = [parseFloat(lat), parseFloat(lon)];
-                    routePoints.push(coords);
-                    foundCount++;
-
-                    L.marker(coords, {
-                        icon: L.divIcon({
-                            className: 'custom-icon',
-                            html: '<div style="background-color: #dc3545; width: 16px; height: 16px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.5);"></div>',
-                            iconSize: [16, 16], iconAnchor: [8, 8]
-                        })
-                    }).addTo(markersLayer).bindPopup(stopName);
-                    
-                    allBounds.push(coords); 
-                    loadingEl.innerText = `Поиск остановок (${foundCount} из ${stops.length})...`;
-                };
-
                 processStop(0);
             }, 100);
         }
+        function closeMap() { document.getElementById('mapModal').classList.remove('active'); if (mapInstance) mapInstance.remove(); }
 
-        // Функция построения маршрута по дорогам
-        function drawRouteOnRoads(points, bounds, loadingEl) {
-            // OSRM ожидает формат lon,lat;lon,lat...
-            const coordsString = points.map(p => `${p[1]},${p[0]}`).join(';');
-            const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordsString}?overview=full&geometries=geojson`;
+        function findNearestStop() {
+            if (!navigator.geolocation) return alert("Геолокация не поддерживается");
+            
+            navigator.geolocation.getCurrentPosition(pos => {
+                const userLat = pos.coords.latitude;
+                const userLon = pos.coords.longitude;
+                let closestStop = null;
+                let minDistance = Infinity;
 
-            fetch(osrmUrl)
-                .then(res => res.json())
-                .then(data => {
-                    loadingEl.style.display = 'none';
-                    if (data.code === 'Ok' && data.routes && data.routes.length > 0) {
-                        // Берем готовую геометрию дороги
-                        const routeGeoJSON = data.routes[0].geometry;
-                        L.geoJSON(routeGeoJSON, {
-                            style: { color: '#007bff', weight: 5, opacity: 0.8, lineJoin: 'round' }
-                        }).addTo(mapInstance);
-                    } else {
-                        // Если OSRM не смог проложить (например, точки в воде), рисуем прямые линии
-                        L.polyline(points, { color: '#007bff', weight: 4, opacity: 0.6, dashArray: '10, 10' }).addTo(mapInstance);
+                for (const [name, coords] of Object.entries(stopCoords)) {
+                    const R = 6371; 
+                    const dLat = (coords[0] - userLat) * Math.PI / 180;
+                    const dLon = (coords[1] - userLon) * Math.PI / 180;
+                    const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(userLat * Math.PI / 180) * Math.cos(coords[0] * Math.PI / 180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+                    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+                    const dist = R * c;
+
+                    if (dist < minDistance) {
+                        minDistance = dist;
+                        closestStop = name;
                     }
-                    
-                    if (bounds.length > 0) {
-                        mapInstance.fitBounds(bounds, { padding: [40, 40] });
-                    }
-                })
-                .catch(err => {
-                    loadingEl.style.display = 'none';
-                    console.error("OSRM Error:", err);
-                    L.polyline(points, { color: '#007bff', weight: 4, opacity: 0.6, dashArray: '10, 10' }).addTo(mapInstance);
-                    if (bounds.length > 0) mapInstance.fitBounds(bounds, { padding: [40, 40] });
-                });
+                }
+
+                if (closestStop) {
+                    alert(`Ближайшая остановка: ${closestStop}\nРасстояние: ${Math.round(minDistance * 1000)} метров`);
+                } else {
+                    alert("Не удалось вычислить.");
+                }
+            }, () => alert("Не удалось получить геопозицию."));
         }
 
-        function closeMap() {
-            document.getElementById('mapModal').classList.remove('active');
-            if (mapInstance) {
-                mapInstance.remove();
-                mapInstance = null;
-            }
-        }
-
+        initTheme();
+        document.getElementById('tab-weekdays')?.classList.toggle('active', currentDay === 'weekdays');
+        document.getElementById('tab-weekends')?.classList.toggle('active', currentDay === 'weekends');
         render();
+        setInterval(render, 60000);
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js');
+        }
     </script>
 </body>
 </html>
