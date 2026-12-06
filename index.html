@@ -4,9 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#ffffff">
-    <link rel="manifest" href="manifest.json">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>Автобусы Балаково</title>
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -14,31 +11,16 @@
     
     <style>
         :root {
-            --bg: #f2f2f2;
-            --card: #ffffff;
-            --text: #000000;
-            --text-muted: #666666;
-            --border: #ddd;
-            --accent: #007bff;
-            --success: #d4edda;
-            --success-text: #155724;
+            --bg: #f2f2f2; --card: #ffffff; --text: #000000; --text-muted: #666666;
+            --border: #ddd; --accent: #007bff; --success: #d4edda; --success-text: #155724;
         }
         [data-theme="dark"] {
-            --bg: #121212;
-            --card: #1e1e1e;
-            --text: #ffffff;
-            --text-muted: #aaaaaa;
-            --border: #333;
-            --accent: #3b82f6;
-            --success: rgba(16, 185, 129, 0.2);
-            --success-text: #10b981;
+            --bg: #121212; --card: #1e1e1e; --text: #ffffff; --text-muted: #aaaaaa;
+            --border: #333; --accent: #3b82f6; --success: rgba(16, 185, 129, 0.2); --success-text: #10b981;
         }
         body {
-            font-family: Arial, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            margin: 0; padding: 15px;
-            display: flex; flex-direction: column; gap: 15px;
+            font-family: Arial, sans-serif; background-color: var(--bg); color: var(--text);
+            margin: 0; padding: 15px; display: flex; flex-direction: column; gap: 15px;
             transition: background 0.3s, color 0.3s;
         }
         .header { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
@@ -88,7 +70,7 @@
         <h1>Автобусы <button class="theme-btn" onclick="toggleTheme()" id="themeBtn">🌙</button></h1>
         <div class="clock" id="clock">--:--</div>
     </div>
-    <input type="text" class="search-box" id="searchBox" placeholder="Поиск по остановке (например, Космос)..." oninput="searchRoutes(this.value)">
+    <input type="text" class="search-box" id="searchBox" placeholder="Поиск по остановке..." oninput="searchRoutes(this.value)">
     <div class="day-toggle">
         <button class="day-btn active" onclick="changeDay('weekdays')">Будни</button>
         <button class="day-btn" onclick="changeDay('weekends')">Выходные</button>
@@ -136,63 +118,34 @@
             ]
         };
 
-        // ВСЕ КООРДИНАТЫ ПРОПИСАНЫ ВРУЧНУЮ (Приблизительные, но рабочие)
         const stopCoords = {
-            "Улица 20 лет ВЛКСМ": [52.0340, 47.7980],
-            "Старый рынок": [52.0360, 47.7950],
-            "Октябрь": [52.0330, 47.8000],
-            "Кинотеатр «Октябрь»": [52.0330, 47.8000],
-            "Детский мир": [52.0310, 47.8020],
-            "«Детский мир»": [52.0310, 47.8020],
-            "Одежда": [52.0300, 47.8030],
-            "«Новинка»": [52.0300, 47.8030],
-            "Кинотеатр «Космос»": [52.0280, 47.8050],
-            "Улица Титова": [52.0250, 47.8080],
-            "Шлюзы": [52.0220, 47.8100],
-            "1-й микрорайон": [52.0200, 47.8120],
-            "УДСР": [52.0180, 47.8150],
-            "Нефтебаза": [52.0150, 47.8050],
-            "Новое кладбище": [52.0140, 47.7800],
-            "Начальная школа": [52.0135, 47.7700],
-            "Аптечный переулок": [52.0130, 47.7650],
-            "Дачная": [52.0125, 47.7620],
-            "Улица Лесхоз": [52.0120, 47.7610],
-            "Ивановка (СПТУ-58)": [52.0110, 47.7580],
-            "Ивановка — СПТУ-58": [52.0110, 47.7580],
-            "СПТУ-58": [52.0110, 47.7580],
-            "База": [52.0130, 47.7500],
-            "Дачи Химик-2": [52.0160, 47.7400],
-            "Дачи «Химик-2»": [52.0160, 47.7400],
-            "Верхняя улица": [52.0180, 47.7300],
-            "Сбросной канал": [52.0200, 47.7200],
-            "Красный Яр-1": [52.0210, 47.6930],
-            "Красный Яр-2": [52.0215, 47.6910],
-            "Управление": [52.0220, 47.6890],
-            "Магазин": [52.0225, 47.6850],
-            "Трудовой переулок": [52.0230, 47.6820],
-            "Улица Гагарина": [52.0235, 47.6800],
-            "Рабочий переулок": [52.0240, 47.6780],
-            "Подсобное хозяйство": [52.0245, 47.6750],
-            "7-й микрорайон": [52.0500, 47.8000],
-            "Колизей": [52.0480, 47.8020],
-            "Колосок": [52.0460, 47.8050],
-            "Словакия": [52.0440, 47.8080],
-            "Микрорайон 8А": [52.0420, 47.8100],
-            "Лицей №1": [52.0400, 47.8120],
-            "Саратовское шоссе": [52.0380, 47.8150],
-            "Профилакторий": [52.0360, 47.8180],
-            "Лицей №38": [52.0340, 47.8200],
-            "Рынок 4Б": [52.0320, 47.8220],
-            "СТО": [52.0300, 47.8240],
-            "Улица Шевченко": [52.0280, 47.8260],
-            "Башмак": [52.0280, 47.8260],
-            "Башмачок": [52.0220, 47.8320],
-            "Кинотеатр «Россия»": [52.0260, 47.8280],
-            "Рынок": [52.0240, 47.8300],
-            "АТК-1": [52.0200, 47.8340],
-            "Турист": [52.0180, 47.8360],
-            "Почта": [52.0160, 47.8380],
-            "Универсам": [52.0140, 47.8400]
+            "Улица 20 лет ВЛКСМ": [52.0340, 47.7980], "Старый рынок": [52.0360, 47.7950],
+            "Октябрь": [52.0330, 47.8000], "Кинотеатр «Октябрь»": [52.0330, 47.8000],
+            "Детский мир": [52.0310, 47.8020], "«Детский мир»": [52.0310, 47.8020],
+            "Одежда": [52.0300, 47.8030], "«Новинка»": [52.0300, 47.8030],
+            "Кинотеатр «Космос»": [52.0280, 47.8050], "Улица Титова": [52.0250, 47.8080],
+            "Шлюзы": [52.0220, 47.8100], "1-й микрорайон": [52.0200, 47.8120],
+            "УДСР": [52.0180, 47.8150], "Нефтебаза": [52.0150, 47.8050],
+            "Новое кладбище": [52.0140, 47.7800], "Начальная школа": [52.0135, 47.7700],
+            "Аптечный переулок": [52.0130, 47.7650], "Дачная": [52.0125, 47.7620],
+            "Улица Лесхоз": [52.0120, 47.7610], "Ивановка (СПТУ-58)": [52.0110, 47.7580],
+            "Ивановка — СПТУ-58": [52.0110, 47.7580], "СПТУ-58": [52.0110, 47.7580],
+            "База": [52.0130, 47.7500], "Дачи Химик-2": [52.0160, 47.7400], "Дачи «Химик-2»": [52.0160, 47.7400],
+            "Верхняя улица": [52.0180, 47.7300], "Сбросной канал": [52.0200, 47.7200],
+            "Красный Яр-1": [52.0210, 47.6930], "Красный Яр-2": [52.0215, 47.6910],
+            "Управление": [52.0220, 47.6890], "Магазин": [52.0225, 47.6850],
+            "Трудовой переулок": [52.0230, 47.6820], "Улица Гагарина": [52.0235, 47.6800],
+            "Рабочий переулок": [52.0240, 47.6780], "Подсобное хозяйство": [52.0245, 47.6750],
+            "7-й микрорайон": [52.0500, 47.8000], "Колизей": [52.0480, 47.8020],
+            "Колосок": [52.0460, 47.8050], "Словакия": [52.0440, 47.8080],
+            "Микрорайон 8А": [52.0420, 47.8100], "Лицей №1": [52.0400, 47.8120],
+            "Саратовское шоссе": [52.0380, 47.8150], "Профилакторий": [52.0360, 47.8180],
+            "Лицей №38": [52.0340, 47.8200], "Рынок 4Б": [52.0320, 47.8220],
+            "СТО": [52.0300, 47.8240], "Улица Шевченко": [52.0280, 47.8260],
+            "Башмак": [52.0280, 47.8260], "Башмачок": [52.0220, 47.8320],
+            "Кинотеатр «Россия»": [52.0260, 47.8280], "Рынок": [52.0240, 47.8300],
+            "АТК-1": [52.0200, 47.8340], "Турист": [52.0180, 47.8360],
+            "Почта": [52.0160, 47.8380], "Универсам": [52.0140, 47.8400]
         };
 
         let currentDay = localStorage.getItem('savedDay') || 'weekdays';
@@ -205,20 +158,17 @@
             const savedTheme = localStorage.getItem('theme') || 'light';
             document.body.setAttribute('data-theme', savedTheme);
             document.getElementById('themeBtn').innerText = savedTheme === 'dark' ? '☀️' : '🌙';
-            document.querySelector('meta[name="theme-color"]').setAttribute('content', savedTheme === 'dark' ? '#121212' : '#ffffff');
         }
         initTheme();
 
         function toggleTheme() {
             const current = document.body.getAttribute('data-theme');
-            const newTheme = current === 'dark' ? 'light' : 'dark';
-            localStorage.setItem('theme', newTheme);
+            localStorage.setItem('theme', current === 'dark' ? 'light' : 'dark');
             initTheme();
         }
 
         setInterval(() => {
-            const now = new Date();
-            document.getElementById('clock').innerText = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
         }, 1000);
 
         function getNextBus(times) {
@@ -239,11 +189,6 @@
             return `Через ${Math.floor(mins/60)} ч ${mins%60} мин`;
         }
 
-        function copyTime(time) {
-            navigator.clipboard.writeText(time).then(() => alert(`Время ${time} скопировано!`));
-            if (navigator.vibrate) navigator.vibrate(50);
-        }
-
         function render() {
             const routes = data[currentDay];
             const tabs = document.getElementById('routeTabs');
@@ -252,11 +197,7 @@
                 const btn = document.createElement('button');
                 btn.className = `route-btn ${r.id === currentRouteId ? 'active' : ''}`;
                 btn.innerText = r.name;
-                btn.onclick = () => { 
-                    currentRouteId = r.id; 
-                    localStorage.setItem('savedRoute', currentRouteId);
-                    render(); 
-                };
+                btn.onclick = () => { currentRouteId = r.id; localStorage.setItem('savedRoute', currentRouteId); render(); };
                 tabs.appendChild(btn);
             });
 
@@ -266,20 +207,12 @@
 
             const leftInfo = getNextBus(active.leftTimes);
             document.getElementById('listLeft').innerHTML = active.leftTimes.length 
-                ? active.leftTimes.map(t => `
-                    <li class="time-item ${t === leftInfo.next ? 'next' : ''}" onclick="copyTime('${t}')">
-                        ${t}
-                        ${t === leftInfo.next ? `<span class="countdown">${formatMins(leftInfo.mins)}</span>` : ''}
-                    </li>`).join('')
+                ? active.leftTimes.map(t => `<li class="time-item ${t === leftInfo.next ? 'next' : ''}" onclick="navigator.clipboard.writeText('${t}'); alert('Скопировано')">${t} ${t === leftInfo.next ? `<span class="countdown">${formatMins(leftInfo.mins)}</span>` : ''}</li>`).join('')
                 : '<div class="empty-msg">Нет рейсов</div>';
 
             const rightInfo = getNextBus(active.rightTimes);
             document.getElementById('listRight').innerHTML = active.rightTimes.length 
-                ? active.rightTimes.map(t => `
-                    <li class="time-item ${t === rightInfo.next ? 'next' : ''}" onclick="copyTime('${t}')">
-                        ${t}
-                        ${t === rightInfo.next ? `<span class="countdown">${formatMins(rightInfo.mins)}</span>` : ''}
-                    </li>`).join('')
+                ? active.rightTimes.map(t => `<li class="time-item ${t === rightInfo.next ? 'next' : ''}" onclick="navigator.clipboard.writeText('${t}'); alert('Скопировано')">${t} ${t === rightInfo.next ? `<span class="countdown">${formatMins(rightInfo.mins)}</span>` : ''}</li>`).join('')
                 : '<div class="empty-msg">Нет рейсов</div>';
         }
 
@@ -306,12 +239,10 @@
             const routes = data[currentDay];
             const tabs = document.getElementById('routeTabs');
             const q = query.toLowerCase().trim();
-            
             tabs.innerHTML = '';
             routes.forEach(r => {
                 const matchName = r.name.toLowerCase().includes(q);
                 const matchStops = [...r.stopsLeft, ...r.stopsRight].some(s => s.toLowerCase().includes(q));
-                
                 if (q === '' || matchName || matchStops) {
                     const btn = document.createElement('button');
                     btn.className = `route-btn ${r.id === currentRouteId ? 'active' : ''}`;
@@ -333,6 +264,7 @@
         }
         function closeModal() { document.getElementById('modal').classList.remove('active'); }
 
+        // --- УПРОЩЕННАЯ И НАДЕЖНАЯ КАРТА (Без внешних API для поиска) ---
         function openMap() {
             const active = data[currentDay].find(r => r.id === currentRouteId);
             const stops = currentDirection === 'left' ? active.stopsLeft : active.stopsRight;
@@ -341,30 +273,32 @@
             document.getElementById('mapModal').classList.add('active');
             const loadingEl = document.getElementById('mapLoading');
             loadingEl.style.display = 'block';
-            loadingEl.innerText = 'Строим маршрут...';
+            loadingEl.innerText = 'Загрузка карты...';
 
             setTimeout(() => {
                 if (mapInstance) mapInstance.remove();
                 
-                // Создаем карту
                 mapInstance = L.map('map').setView([52.033, 47.798], 11);
                 
-                // Принудительно обновляем размер карты
-                setTimeout(() => { mapInstance.invalidateSize(); }, 200);
+                // Принудительно обновляем размер (чтобы не было серого экрана)
+                setTimeout(() => { mapInstance.invalidateSize(); }, 300);
 
-                // Сервер CARTO (надежный)
                 L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
                     attribution: '© OpenStreetMap © CARTO',
                     referrerPolicy: 'no-referrer'
                 }).addTo(mapInstance);
 
                 markersLayer = L.layerGroup().addTo(mapInstance);
-                
                 let routePoints = [], allBounds = [];
-                mapInstance.locate({ setView: false });
-                mapInstance.on('locationfound', e => { L.circleMarker(e.latlng, {radius: 8, fillColor: "#007bff", color: "#fff", weight: 2}).addTo(mapInstance); allBounds.push(e.latlng); });
 
-                // МГНОВЕННЫЙ ПОИСК (без интернета)
+                // Твоя геолокация
+                mapInstance.locate({ setView: false });
+                mapInstance.on('locationfound', e => { 
+                    L.circleMarker(e.latlng, {radius: 8, fillColor: "#007bff", color: "#fff", weight: 2}).addTo(mapInstance); 
+                    allBounds.push(e.latlng); 
+                });
+
+                // Мгновенно берем координаты из базы (без запросов в интернет)
                 stops.forEach(stopName => {
                     const coords = stopCoords[stopName];
                     if (coords) {
@@ -374,28 +308,21 @@
                     }
                 });
 
-                // Строим линию через OSRM (если есть точки)
+                loadingEl.style.display = 'none';
+
+                // Рисуем прямые линии (100% надежно)
                 if (routePoints.length > 1) {
-                    loadingEl.innerText = "Прокладываем дороги...";
-                    const coordsString = routePoints.map(p => `${p[1]},${p[0]}`).join(';');
-                    fetch(`https://router.project-osrm.org/route/v1/driving/${coordsString}?overview=full&geometries=geojson`)
-                        .then(res => res.json()).then(data => {
-                            loadingEl.style.display = 'none';
-                            if (data.code === 'Ok') L.geoJSON(data.routes[0].geometry, { style: { color: '#007bff', weight: 5 } }).addTo(mapInstance);
-                            if (allBounds.length > 0) mapInstance.fitBounds(allBounds, { padding: [40, 40] });
-                        }).catch(() => { 
-                            loadingEl.style.display = 'none'; 
-                            L.polyline(routePoints, {color: '#007bff'}).addTo(mapInstance); 
-                            if (allBounds.length > 0) mapInstance.fitBounds(allBounds); 
-                        });
-                } else { 
-                    loadingEl.style.display = 'none'; 
-                    if (allBounds.length > 0) mapInstance.fitBounds(allBounds); 
+                    L.polyline(routePoints, {color: '#007bff', weight: 4, opacity: 0.7, dashArray: '5, 5'}).addTo(mapInstance);
+                }
+                
+                if (allBounds.length > 0) {
+                    mapInstance.fitBounds(allBounds, { padding: [40, 40] });
                 }
             }, 100);
         }
         function closeMap() { document.getElementById('mapModal').classList.remove('active'); if (mapInstance) mapInstance.remove(); }
 
+        // --- БЛИЖАЙШАЯ ОСТАНОВКА С ВЫВОДОМ КООРДИНАТ ---
         function findNearestStop() {
             if (!navigator.geolocation) return alert("Геолокация не поддерживается");
             
@@ -420,7 +347,8 @@
                 }
 
                 if (closestStop) {
-                    alert(`Ближайшая остановка: ${closestStop}\nРасстояние: ${Math.round(minDistance * 1000)} метров`);
+                    // Выводим координаты, чтобы мы могли их откалибровать
+                    alert(`Ближайшая: ${closestStop}\nРасстояние: ${Math.round(minDistance * 1000)} м.\n\nТвои координаты:\nШирота: ${userLat}\nДолгота: ${userLon}`);
                 } else {
                     alert("Не удалось вычислить.");
                 }
@@ -433,9 +361,8 @@
         render();
         setInterval(render, 60000);
 
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('sw.js');
-        }
+        // ВАЖНО: Отключаем Service Worker, чтобы ты увидел новый код!
+        // if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
     </script>
 </body>
 </html>
