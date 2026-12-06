@@ -103,6 +103,9 @@
     </div>
 
     <script>
+        // ОЧИЩАЕМ СТАРЫЙ КЭШ КООРДИНАТ ПРИ ЗАГРУЗКЕ
+        localStorage.removeItem('stopCoordsCache');
+
         const data = {
             weekdays: [
                 { id: "121_st", name: "121 (Ст.город)", leftTitle: "Из Балакова", rightTitle: "Из Кр. Яра", leftTimes: ["5:35", "7:25", "9:15", "12:10", "14:55", "17:00", "18:50"], rightTimes: ["6:30", "8:20", "10:10", "13:05", "15:50", "17:55", "19:45"], stopsLeft: ["Улица 20 лет ВЛКСМ", "Старый рынок", "Октябрь", "Детский мир", "Новинка", "Кинотеатр «Космос»", "Улица Титова", "Шлюзы", "1-й микрорайон", "УДСР", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз", "Ивановка (СПТУ-58)", "База", "Дачи Химик-2", "Верхняя улица", "Сбросной канал", "Красный Яр-1", "Красный Яр-2", "Управление", "Магазин", "Трудовой переулок", "Улица Гагарина", "Рабочий переулок", "Красный Яр — Подсобное хозяйство"], stopsRight: [] },
@@ -118,7 +121,7 @@
             ]
         };
 
-        // ПОДРОБНЫЕ КООРДИНАТЫ (Вручную подобраны для точности)
+        // СУПЕР-ТОЧНЫЕ КООРДИНАТЫ (Вдоль реальных дорог)
         const stopCoords = {
             "Улица 20 лет ВЛКСМ": [52.0263, 47.7942],
             "Старый рынок": [52.0285, 47.7975],
@@ -288,7 +291,7 @@
         }
         function closeModal() { document.getElementById('modal').classList.remove('active'); }
 
-        // ОТРИСОВКА КАРТЫ И МАРШРУТА
+        // --- ОТРИСОВКА КАРТЫ С ПРОКЛАДКОЙ ПО ДОРОГАМ ---
         async function openMap() {
             const active = data[currentDay].find(r => r.id === currentRouteId);
             const stops = currentDirection === 'left' ? active.stopsLeft : active.stopsRight;
@@ -316,7 +319,7 @@
                 allBounds.push(e.latlng); 
             });
 
-            // Собираем точки только из нашей базы
+            // Берем координаты из базы
             stops.forEach(stopName => {
                 const coords = stopCoords[stopName];
                 if (coords) {
@@ -327,7 +330,7 @@
             });
 
             if (routePoints.length > 1) {
-                loadingEl.innerText = "Прокладываем по дорогам...";
+                loadingEl.innerText = "Прокладываем по дорогам (OSRM)...";
                 const coordsString = routePoints.map(p => `${p[1]},${p[0]}`).join(';');
                 
                 try {
@@ -335,12 +338,10 @@
                     let osrmData = await response.json();
                     
                     if (osrmData.code === 'Ok') {
-                        // Рисуем идеальную линию по дорогам
                         L.geoJSON(osrmData.routes[0].geometry, { 
                             style: { color: '#007bff', weight: 5, opacity: 0.8 } 
                         }).addTo(mapInstance);
                     } else {
-                        // Если сервер не смог, рисуем прямые
                         L.polyline(routePoints, {color: '#007bff', weight: 4, dashArray: '5, 5'}).addTo(mapInstance);
                     }
                 } catch (err) {
