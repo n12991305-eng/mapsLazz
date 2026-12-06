@@ -118,41 +118,19 @@
             ]
         };
 
+        // Точные координаты для ключевых остановок
         const stopCoords = {
-            "Улица 20 лет ВЛКСМ": [52.0340, 47.7980], "Старый рынок": [52.0360, 47.7950],
-            "Октябрь": [52.0330, 47.8000], "Кинотеатр «Октябрь»": [52.0330, 47.8000],
-            "Детский мир": [52.0310, 47.8020], "«Детский мир»": [52.0310, 47.8020],
-            "Одежда": [52.0300, 47.8030], "«Новинка»": [52.0300, 47.8030],
-            "Кинотеатр «Космос»": [52.0280, 47.8050], "Улица Титова": [52.0250, 47.8080],
-            "Шлюзы": [52.0220, 47.8100], "1-й микрорайон": [52.0200, 47.8120],
-            "УДСР": [52.0180, 47.8150], "Нефтебаза": [52.0150, 47.8050],
-            "Новое кладбище": [52.0140, 47.7800], "Начальная школа": [52.0135, 47.7700],
-            "Аптечный переулок": [52.0130, 47.7650], "Дачная": [52.0125, 47.7620],
-            "Улица Лесхоз": [52.0120, 47.7610], "Ивановка (СПТУ-58)": [52.0110, 47.7580],
-            "Ивановка — СПТУ-58": [52.0110, 47.7580], "СПТУ-58": [52.0110, 47.7580],
-            "База": [52.0130, 47.7500], "Дачи Химик-2": [52.0160, 47.7400], "Дачи «Химик-2»": [52.0160, 47.7400],
-            "Верхняя улица": [52.0180, 47.7300], "Сбросной канал": [52.0200, 47.7200],
-            "Красный Яр-1": [52.0210, 47.6930], "Красный Яр-2": [52.0215, 47.6910],
-            "Управление": [52.0220, 47.6890], "Магазин": [52.0225, 47.6850],
-            "Трудовой переулок": [52.0230, 47.6820], "Улица Гагарина": [52.0235, 47.6800],
-            "Рабочий переулок": [52.0240, 47.6780], "Подсобное хозяйство": [52.0245, 47.6750],
-            "7-й микрорайон": [52.0500, 47.8000], "Колизей": [52.0480, 47.8020],
-            "Колосок": [52.0460, 47.8050], "Словакия": [52.0440, 47.8080],
-            "Микрорайон 8А": [52.0420, 47.8100], "Лицей №1": [52.0400, 47.8120],
-            "Саратовское шоссе": [52.0380, 47.8150], "Профилакторий": [52.0360, 47.8180],
-            "Лицей №38": [52.0340, 47.8200], "Рынок 4Б": [52.0320, 47.8220],
-            "СТО": [52.0300, 47.8240], "Улица Шевченко": [52.0280, 47.8260],
-            "Башмак": [52.0280, 47.8260], "Башмачок": [52.0220, 47.8320],
-            "Кинотеатр «Россия»": [52.0260, 47.8280], "Рынок": [52.0240, 47.8300],
-            "АТК-1": [52.0200, 47.8340], "Турист": [52.0180, 47.8360],
-            "Почта": [52.0160, 47.8380], "Универсам": [52.0140, 47.8400]
+            "Улица 20 лет ВЛКСМ": [52.0270, 47.7950], "Старый рынок": [52.0300, 47.7980],
+            "Кинотеатр «Космос»": [52.0250, 47.8050], "Улица Титова": [52.0220, 47.8100],
+            "1-й микрорайон": [52.0180, 47.8150], "7-й микрорайон": [52.0450, 47.8000],
+            "Ивановка (СПТУ-58)": [52.0080, 47.7400], "Новое кладбище": [52.0120, 47.7700],
+            "Красный Яр-1": [52.0150, 47.6900], "СПТУ-58": [52.0080, 47.7400]
         };
 
         let currentDay = localStorage.getItem('savedDay') || 'weekdays';
         let currentRouteId = localStorage.getItem('savedRoute') || '121_st';
         let currentDirection = 'left';
         let mapInstance = null;
-        let markersLayer = null; 
 
         function initTheme() {
             const savedTheme = localStorage.getItem('theme') || 'light';
@@ -222,10 +200,6 @@
             document.querySelectorAll('.day-btn').forEach((btn, i) => {
                 btn.classList.toggle('active', (day === 'weekdays' && i === 0) || (day === 'weekends' && i === 1));
             });
-            const routes = data[currentDay];
-            if (routes.find(r => r.id === currentRouteId).leftTimes.length === 0) {
-                currentRouteId = routes[1] ? routes[1].id : routes[0].id;
-            }
             render();
         }
 
@@ -264,7 +238,7 @@
         }
         function closeModal() { document.getElementById('modal').classList.remove('active'); }
 
-        // --- УПРОЩЕННАЯ И НАДЕЖНАЯ КАРТА (Без внешних API для поиска) ---
+        // --- КАРТА С БЕСПЛАТНЫМ OPENSTREETMAP (БЕЗ КЛЮЧЕЙ) ---
         function openMap() {
             const active = data[currentDay].find(r => r.id === currentRouteId);
             const stops = currentDirection === 'left' ? active.stopsLeft : active.stopsRight;
@@ -278,39 +252,35 @@
             setTimeout(() => {
                 if (mapInstance) mapInstance.remove();
                 
-                mapInstance = L.map('map').setView([52.033, 47.798], 11);
-                
-                // Принудительно обновляем размер (чтобы не было серого экрана)
+                mapInstance = L.map('map').setView([52.033, 47.798], 12);
                 setTimeout(() => { mapInstance.invalidateSize(); }, 300);
 
-                L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-                    attribution: '© OpenStreetMap © CARTO',
+                // ИСПОЛЬЗУЕМ БЕСПЛАТНЫЙ СЕРВЕР OPENSTREETMAP
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap',
+                    maxZoom: 19,
                     referrerPolicy: 'no-referrer'
                 }).addTo(mapInstance);
 
-                markersLayer = L.layerGroup().addTo(mapInstance);
                 let routePoints = [], allBounds = [];
 
-                // Твоя геолокация
                 mapInstance.locate({ setView: false });
                 mapInstance.on('locationfound', e => { 
                     L.circleMarker(e.latlng, {radius: 8, fillColor: "#007bff", color: "#fff", weight: 2}).addTo(mapInstance); 
                     allBounds.push(e.latlng); 
                 });
 
-                // Мгновенно берем координаты из базы (без запросов в интернет)
                 stops.forEach(stopName => {
                     const coords = stopCoords[stopName];
                     if (coords) {
                         routePoints.push(coords); 
                         allBounds.push(coords);
-                        L.marker(coords, {icon: L.divIcon({html: '<div style="background:#dc3545;width:14px;height:14px;border-radius:50%;border:2px solid white;"></div>', iconSize:[14,14]})}).addTo(markersLayer).bindPopup(stopName);
+                        L.marker(coords, {icon: L.divIcon({html: '<div style="background:#dc3545;width:14px;height:14px;border-radius:50%;border:2px solid white;"></div>', iconSize:[14,14]})}).addTo(mapInstance).bindPopup(stopName);
                     }
                 });
 
                 loadingEl.style.display = 'none';
 
-                // Рисуем прямые линии (100% надежно)
                 if (routePoints.length > 1) {
                     L.polyline(routePoints, {color: '#007bff', weight: 4, opacity: 0.7, dashArray: '5, 5'}).addTo(mapInstance);
                 }
@@ -322,7 +292,6 @@
         }
         function closeMap() { document.getElementById('mapModal').classList.remove('active'); if (mapInstance) mapInstance.remove(); }
 
-        // --- БЛИЖАЙШАЯ ОСТАНОВКА С ВЫВОДОМ КООРДИНАТ ---
         function findNearestStop() {
             if (!navigator.geolocation) return alert("Геолокация не поддерживается");
             
@@ -347,12 +316,11 @@
                 }
 
                 if (closestStop) {
-                    // Выводим координаты, чтобы мы могли их откалибровать
                     alert(`Ближайшая: ${closestStop}\nРасстояние: ${Math.round(minDistance * 1000)} м.\n\nТвои координаты:\nШирота: ${userLat}\nДолгота: ${userLon}`);
                 } else {
                     alert("Не удалось вычислить.");
                 }
-            }, () => alert("Не удалось получить геопозицию. Разрешите доступ в браузере."));
+            }, () => alert("Разрешите доступ к геопозиции в браузере."));
         }
 
         initTheme();
@@ -360,9 +328,6 @@
         document.getElementById('tab-weekends')?.classList.toggle('active', currentDay === 'weekends');
         render();
         setInterval(render, 60000);
-
-        // ВАЖНО: Отключаем Service Worker, чтобы ты увидел новый код!
-        // if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
     </script>
 </body>
 </html>
