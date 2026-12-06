@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#ffffff">
+    <title>Расписание автобусов</title>
+    
+    <!-- ПОДКЛЮЧАЕМ БЕСПЛАТНУЮ БИБЛИОТЕКУ LEAFLET -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f2f2f2;
+            color: #000000;
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #ffffff;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .header h1 { font-size: 20px; margin: 0; }
+        .clock { font-size: 18px; font-weight: bold; color: #007bff; }
+
+        .day-toggle {
+            display: flex;
+            background: #ffffff;
+            border-radius: 10px;
+            padding: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .day-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: none;
+            font-size: 16px;
+            font-weight: bold;
+            color: #666;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .day-btn.active { background: #007bff; color: #ffffff; }
+
+        .route-tabs {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+        .route-tabs::-webkit-scrollbar { display: none; }
+        .route-btn {
+            padding: 10px 15px;
+            background: #ffffff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            white-space: nowrap;
+            cursor: pointer;
+            color: #333;
+        }
+        .route-btn.active {
+            background: #e6f0ff;
+            border-color: #007bff;
+            color: #007bff;
+        }
+
+        .schedule {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .column {
+            background: #ffffff;
+            padding: 10px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            text-align: center;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: 0.2s;
+        }
+        .column.selected { border-color: #007bff; }
+        .column-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: #666;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f2f2f2;
+        }
+
+        .time-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+        .time-item { padding: 10px; background: #f9f9f9; border-radius: 8px; font-size: 16px; font-weight: bold; }
+        .time-item.next { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .next-label { display: block; font-size: 10px; text-transform: uppercase; margin-top: 4px; }
+
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .action-btn {
+            padding: 15px 5px;
+            background: #007bff;
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+        }
+        .action-btn.map { background: #28a745; }
+
+        /* Окно с остановками */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1000;
+        }
+        .modal.active { display: flex; }
+        .modal-box {
+            background: #ffffff;
+            width: 100%;
+            max-width: 400px;
+            max-height: 80vh;
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        .modal-header h2 { font-size: 18px; margin: 0; }
+        .close-btn { background: #eee; border: none; padding: 5px 10px; border-radius: 5px; font-size: 16px; cursor: pointer; }
+        
+        .stops-list { overflow-y: auto; list-style: none; padding: 0; margin: 0; }
+        .stop-item { padding: 10px 0; border-bottom: 1px solid #eee; font-size: 15px; display: flex; align-items: center; gap: 10px; }
+        .stop-item::before { content: '•'; color: #007bff; font-size: 24px; line-height: 1; }
+        .empty-msg { text-align: center; color: #888; font-style: italic; padding: 20px 0; }
+
+        /* Окно с картой */
+        .map-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #fff;
+            z-index: 2000;
+            flex-direction: column;
+        }
+        .map-modal.active { display: flex; }
+        .map-header {
+            padding: 15px;
+            background: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            z-index: 2001;
+        }
+        .map-header h2 { font-size: 18px; margin: 0; }
+        #map { width: 100%; flex: 1; }
+        
+        .loading-spinner {
+            position: absolute;
+            bottom: 20px; left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            color: #007bff;
+            font-weight: bold;
+            z-index: 2002;
+            background: #ffffff;
+            padding: 10px 20px;
+            border-radius: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            border: 1px solid #007bff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Расписание</h1>
+        <div class="clock" id="clock">--:--</div>
+    </div>
+
+    <div class="day-toggle">
+        <button class="day-btn active" onclick="changeDay('weekdays')">Будни</button>
+        <button class="day-btn" onclick="changeDay('weekends')">Выходные</button>
+    </div>
+
+    <div class="route-tabs" id="routeTabs"></div>
+
+    <div class="schedule">
+        <div class="column selected" id="colLeft" onclick="setDirection('left')">
+            <div class="column-title" id="titleLeft">Туда</div>
+            <ul class="time-list" id="listLeft"></ul>
+        </div>
+        <div class="column" id="colRight" onclick="setDirection('right')">
+            <div class="column-title" id="titleRight">Обратно</div>
+            <ul class="time-list" id="listRight"></ul>
+        </div>
+    </div>
+
+    <div class="buttons-grid">
+        <button class="action-btn" onclick="showStops()">📍 Список остановок</button>
+        <button class="action-btn map" onclick="openMap()">🗺️ Карта и маршрут</button>
+    </div>
+
+    <!-- Модалка остановок -->
+    <div class="modal" id="modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 id="modalTitle">Остановки</h2>
+                <button class="close-btn" onclick="closeModal()">Закрыть</button>
+            </div>
+            <ul class="stops-list" id="stopsList"></ul>
+        </div>
+    </div>
+
+    <!-- Модалка карты -->
+    <div class="map-modal" id="mapModal">
+        <div class="map-header">
+            <h2>Маршрут на карте</h2>
+            <button class="close-btn" onclick="closeMap()">Закрыть</button>
+        </div>
+        <div id="map">
+            <div class="loading-spinner" id="mapLoading">Поиск остановок...</div>
+        </div>
+    </div>
+
+    <script>
+        // --- БАЗА ДАННЫХ ---
+        const data = {
+            weekdays: [
+                { id: "121_st", name: "121 (Ст.город)", leftTitle: "Из Балакова", rightTitle: "Из Кр. Яра", leftTimes: ["5:35", "7:25", "9:15", "12:10", "14:55", "17:00", "18:50"], rightTimes: ["6:30", "8:20", "10:10", "13:05", "15:50", "17:55", "19:45"], stopsLeft: ["Улица 20 лет ВЛКСМ", "Старый рынок", "Октябрь", "Детский мир", "Одежда", "Кинотеатр «Космос»", "Улица Титова", "Шлюзы", "1-й микрорайон", "УДСР", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз", "Ивановка (СПТУ-58)", "База", "Дачи Химик-2", "Верхняя улица", "Сбросной канал", "Красный Яр-1", "Красный Яр-2", "Управление", "Магазин", "Трудовой переулок", "Улица Гагарина", "Рабочий переулок", "Подсобное хозяйство"], stopsRight: [] },
+                { id: "201_st", name: "201 (Ст.город)", leftTitle: "Из Балакова", rightTitle: "Из Ивановки", leftTimes: ["6:00", "7:10", "11:30", "14:25", "16:45", "17:55"], rightTimes: ["6:35", "7:45", "12:05", "15:00", "17:20", "18:30"], stopsLeft: ["Улица 20 лет ВЛКСМ", "Старый рынок", "Кинотеатр «Октябрь»", "«Детский мир»", "«Новинка»", "Кинотеатр «Космос»", "Улица Титова", "Шлюзы", "1-й микрорайон", "УДСР", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз", "Ивановка (СПТУ-58)"], stopsRight: [] },
+                { id: "121_7", name: "121 (7 мкр-н)", leftTitle: "Из Балакова", rightTitle: "Из Кр. Яра", leftTimes: ["6:20", "8:10", "13:35", "15:25", "17:42"], rightTimes: ["7:15", "9:05", "14:30", "16:20", "18:37"], stopsLeft: ["7-й микрорайон", "Колизей", "Колосок", "Словакия", "Микрорайон 8А", "Лицей №1", "Саратовское шоссе", "СТО", "Улица Шевченко", "Башмак", "УДСР", "Нефтебаза", "Новое кладбище", "Дачная", "Улица Лесхоз", "Ивановка — СПТУ-58", "База", "Дачи «Химик-2»", "Верхняя улица", "Сбросной канал", "Управление", "Магазин", "Трудовой переулок", "Улица Гагарина", "Рабочий переулок", "Подсобное хозяйство"], stopsRight: [] },
+                { id: "202_7", name: "202 (7 мкр-н)", leftTitle: "Из Балакова", rightTitle: "Из Ивановки", leftTimes: ["5:50", "7:10", "8:30", "10:50"], rightTimes: ["6:33", "7:53", "9:13", "11:33"], stopsLeft: ["7-й микрорайон", "Колизей", "Колосок", "Словакия", "Микрорайон 8А", "Лицей №1", "Саратовское шоссе", "Профилакторий", "Лицей №38", "Рынок 4Б", "СТО", "Улица Шевченко", "Кинотеатр «Россия»", "Рынок", "Башмачок", "АТК-1", "1-й микрорайон", "УДСР", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз"], stopsRight: ["Улица Лесхоз", "Дачная", "Аптечный переулок", "УДСР", "Турист", "Почта", "Кинотеатр «Россия»", "Универсам", "Кинотеатр «Россия»", "Почта", "УДСР", "Турист", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз", "СПТУ-58"] }
+            ],
+            weekends: [
+                { id: "121_st", name: "121 (Ст.город)", leftTitle: "Из Балакова", rightTitle: "Из Кр. Яра", leftTimes: [], rightTimes: [], stopsLeft: [], stopsRight: [] },
+                { id: "201_st", name: "201 (Ст.город)", leftTitle: "Из Балакова", rightTitle: "Из Ивановки", leftTimes: ["7:10", "11:30", "14:25", "16:45"], rightTimes: ["7:45", "12:05", "15:00", "17:20"], stopsLeft: ["Улица 20 лет ВЛКСМ", "Старый рынок", "Кинотеатр «Октябрь»", "«Детский мир»", "«Новинка»", "Кинотеатр «Космос»", "Улица Титова", "Шлюзы", "1-й микрорайон", "УДСР", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз", "Ивановка (СПТУ-58)"], stopsRight: [] },
+                { id: "121_7", name: "121 (7 мкр-н)", leftTitle: "Из Балакова", rightTitle: "Из Кр. Яра", leftTimes: ["6:20", "8:10", "13:35", "17:42"], rightTimes: ["7:15", "9:05", "14:30", "18:37"], stopsLeft: ["7-й микрорайон", "Колизей", "Колосок", "Словакия", "Микрорайон 8А", "Лицей №1", "Саратовское шоссе", "СТО", "Улица Шевченко", "Башмак", "УДСР", "Нефтебаза", "Новое кладбище", "Дачная", "Улица Лесхоз", "Ивановка — СПТУ-58", "База", "Дачи «Химик-2»", "Верхняя улица", "Сбросной канал", "Управление", "Магазин", "Трудовой переулок", "Улица Гагарина", "Рабочий переулок", "Подсобное хозяйство"], stopsRight: [] },
+                { id: "202_7", name: "202 (7 мкр-н)", leftTitle: "Из Балакова", rightTitle: "Из Ивановки", leftTimes: ["5:50", "7:10", "8:30", "10:50"], rightTimes: ["6:23", "7:53", "9:13", "11:33"], stopsLeft: ["7-й микрорайон", "Колизей", "Колосок", "Словакия", "Микрорайон 8А", "Лицей №1", "Саратовское шоссе", "Профилакторий", "Лицей №38", "Рынок 4Б", "СТО", "Улица Шевченко", "Кинотеатр «Россия»", "Рынок", "Башмачок", "АТК-1", "1-й микрорайон", "УДСР", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз"], stopsRight: ["Улица Лесхоз", "Дачная", "Аптечный переулок", "УДСР", "Турист", "Почта", "Кинотеатр «Россия»", "Универсам", "Кинотеатр «Россия»", "Почта", "УДСР", "Турист", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз", "СПТУ-58"] }
+            ]
+        };
+
+        let currentDay = 'weekdays';
+        let currentRouteId = '121_st';
+        let currentDirection = 'left';
+        let mapInstance = null;
+        let markersLayer = null; 
+        let routePolyline = null;
+
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        }, 1000);
+
+        function getNextBus(times) {
+            if (!times || times.length === 0) return null;
+            const now = new Date();
+            const currentMins = now.getHours() * 60 + now.getMinutes();
+            for (let t of times) {
+                const [h, m] = t.split(':').map(Number);
+                if (h * 60 + m >= currentMins) return t;
+            }
+            return null;
+        }
+
+        function render() {
+            const routes = data[currentDay];
+            const tabs = document.getElementById('routeTabs');
+            tabs.innerHTML = '';
+            routes.forEach(r => {
+                const btn = document.createElement('button');
+                btn.className = `route-btn ${r.id === currentRouteId ? 'active' : ''}`;
+                btn.innerText = r.name;
+                btn.onclick = () => { currentRouteId = r.id; render(); };
+                tabs.appendChild(btn);
+            });
+
+            const active = routes.find(r => r.id === currentRouteId) || routes[0];
+            document.getElementById('titleLeft').innerText = active.leftTitle;
+            document.getElementById('titleRight').innerText = active.rightTitle;
+
+            const leftNext = getNextBus(active.leftTimes);
+            document.getElementById('listLeft').innerHTML = active.leftTimes.length 
+                ? active.leftTimes.map(t => `<li class="time-item ${t === leftNext ? 'next' : ''}">${t}${t === leftNext ? '<span class="next-label">Следующий</span>' : ''}</li>`).join('')
+                : '<div class="empty-msg">Нет рейсов</div>';
+
+            const rightNext = getNextBus(active.rightTimes);
+            document.getElementById('listRight').innerHTML = active.rightTimes.length 
+                ? active.rightTimes.map(t => `<li class="time-item ${t === rightNext ? 'next' : ''}">${t}${t === rightNext ? '<span class="next-label">Следующий</span>' : ''}</li>`).join('')
+                : '<div class="empty-msg">Нет рейсов</div>';
+        }
+
+        function changeDay(day) {
+            currentDay = day;
+            document.querySelectorAll('.day-btn').forEach((btn, i) => {
+                btn.classList.toggle('active', (day === 'weekdays' && i === 0) || (day === 'weekends' && i === 1));
+            });
+            const routes = data[currentDay];
+            if (routes.find(r => r.id === currentRouteId).leftTimes.length === 0 && routes.find(r => r.id === currentRouteId).rightTimes.length === 0) {
+                currentRouteId = routes[1] ? routes[1].id : routes[0].id;
+            }
+            render();
+        }
+
+        function setDirection(dir) {
+            currentDirection = dir;
+            document.getElementById('colLeft').classList.toggle('selected', dir === 'left');
+            document.getElementById('colRight').classList.toggle('selected', dir === 'right');
+        }
+
+        function showStops() {
+            const active = data[currentDay].find(r => r.id === currentRouteId);
+            const stops = currentDirection === 'left' ? active.stopsLeft : active.stopsRight;
+            
+            document.getElementById('modalTitle').innerText = currentDirection === 'left' ? active.leftTitle : active.rightTitle;
+            const list = document.getElementById('stopsList');
+            
+            if (!stops || stops.length === 0) {
+                list.innerHTML = '<div class="empty-msg">Список остановок пока не добавлен.</div>';
+            } else {
+                list.innerHTML = stops.map(s => `<li class="stop-item">${s}</li>`).join('');
+            }
+            document.getElementById('modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        // --- ЛОГИКА КАРТЫ (LEAFLET) ---
+        function openMap() {
+            const active = data[currentDay].find(r => r.id === currentRouteId);
+            const stops = currentDirection === 'left' ? active.stopsLeft : active.stopsRight;
+
+            if (!stops || stops.length === 0) {
+                alert("Для этого направления нет списка остановок.");
+                return;
+            }
+
+            document.getElementById('mapModal').classList.add('active');
+            const loadingEl = document.getElementById('mapLoading');
+            loadingEl.style.display = 'block';
+            loadingEl.innerText = `Поиск остановок (0 из ${stops.length})...`;
+
+            setTimeout(() => {
+                if (mapInstance) {
+                    mapInstance.remove();
+                }
+
+                mapInstance = L.map('map').setView([52.033, 47.798], 11);
+
+                L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap',
+                    referrerPolicy: 'no-referrer'
+                }).addTo(mapInstance);
+
+                markersLayer = L.layerGroup().addTo(mapInstance);
+                
+                let routePoints = [];
+                let allBounds = [];
+                let foundCount = 0;
+
+                // 1. Геолокация пользователя
+                mapInstance.locate({ setView: false });
+
+                mapInstance.on('locationfound', function(e) {
+                    L.circleMarker(e.latlng, {
+                        radius: 8, fillColor: "#007bff", color: "#fff", weight: 2, opacity: 1, fillOpacity: 0.8
+                    }).addTo(mapInstance).bindPopup("Вы здесь");
+                    
+                    allBounds.push(e.latlng); 
+                });
+
+                // 2. Поиск остановок
+                const processStop = (index) => {
+                    if (index >= stops.length) {
+                        loadingEl.style.display = 'none';
+                        
+                        if (routePoints.length > 1) {
+                            routePolyline = L.polyline(routePoints, {
+                                color: '#007bff', weight: 4, opacity: 0.8,
+                                dashArray: '10, 10', lineJoin: 'round'
+                            }).addTo(mapInstance);
+                        }
+
+                        if (allBounds.length > 0) {
+                            mapInstance.fitBounds(allBounds, { padding: [40, 40] });
+                        } else {
+                            alert(`Не удалось найти ни одной остановки на карте.\nВозможно, вы открываете файл локально (file://). Загрузите на GitHub для корректной работы.`);
+                        }
+                        return;
+                    }
+
+                    const stopName = stops[index];
+                    const query = encodeURIComponent(`Балаково, ${stopName}`);
+                    
+                    fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${query}&limit=1`)
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data && data.length > 0) {
+                                const lat = parseFloat(data[0].lat);
+                                const lon = parseFloat(data[0].lon);
+                                const coords = [lat, lon];
+                                
+                                routePoints.push(coords);
+                                foundCount++;
+
+                                L.marker(coords, {
+                                    icon: L.divIcon({
+                                        className: 'custom-icon',
+                                        html: '<div style="background-color: #dc3545; width: 16px; height: 16px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.5);"></div>',
+                                        iconSize: [16, 16], iconAnchor: [8, 8]
+                                    })
+                                }).addTo(markersLayer).bindPopup(stopName);
+                                
+                                allBounds.push(coords); 
+                            }
+                            
+                            // Обновляем счетчик на экране
+                            loadingEl.innerText = `Поиск остановок (${foundCount} из ${stops.length})...`;
+                            
+                            // Задержка между запросами 300мс (чтобы сервер не заблокировал)
+                            setTimeout(() => processStop(index + 1), 300);
+                        })
+                        .catch(err => {
+                            setTimeout(() => processStop(index + 1), 300);
+                        });
+                };
+
+                processStop(0);
+            }, 100);
+        }
+
+        function closeMap() {
+            document.getElementById('mapModal').classList.remove('active');
+            if (mapInstance) {
+                mapInstance.remove();
+                mapInstance = null;
+            }
+        }
+
+        render();
+    </script>
+</body>
+</html>
