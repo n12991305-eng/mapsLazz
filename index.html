@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-scale="0">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -20,12 +20,18 @@
             color-scheme: light;
             --bg: #f2f2f2; --card: #ffffff; --text: #000000; --text-muted: #666666;
             --border: #dddddd; --accent: #007bff; --success: #d4edda; --success-text: #155724;
+            --warn: rgba(255, 152, 0, 0.15);
         }
         :root[data-theme="dark"] {
             color-scheme: dark;
             --bg: #121212; --card: #1e1e1e; --text: #ffffff; --text-muted: #aaaaaa;
             --border: #333333; --accent: #3b82f6; --success: rgba(16, 185, 129, 0.2); --success-text: #10b981;
+            --warn: rgba(255, 152, 0, 0.2);
         }
+        [hidden] { display: none !important; }
+        html { font-size: 100%; }
+        html[data-scale="1"] { font-size: 112.5%; }
+        html[data-scale="2"] { font-size: 125%; }
         * { -webkit-tap-highlight-color: transparent; }
         body {
             font-family: Arial, sans-serif; background-color: var(--bg); color: var(--text);
@@ -33,246 +39,925 @@
             min-height: 100vh; box-sizing: border-box;
             transition: background 0.3s, color 0.3s;
         }
-        .header { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
-        .header h1 { font-size: 20px; margin: 0; display: flex; align-items: center; gap: 10px; }
-        .clock { font-size: 18px; font-weight: bold; color: var(--accent); font-variant-numeric: tabular-nums; }
-        .theme-btn { background: none; border: none; font-size: 20px; cursor: pointer; padding: 0; }
-        .search-box { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 16px; box-sizing: border-box; }
+        button { font-family: inherit; }
+
+        .banner { display: flex; gap: 10px; align-items: flex-start; background: var(--warn); border: 1px solid #ff9800; border-radius: 10px; padding: 10px 12px; font-size: 0.875rem; }
+        .banner span { flex: 1; }
+        .banner button { background: none; border: none; color: var(--text); font-size: 1rem; cursor: pointer; padding: 0 4px; }
+
+        .header { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 12px 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .header h1 { font-size: 1.25rem; margin: 0; }
+        .head-tools { display: flex; align-items: center; gap: 8px; }
+        .icon-btn { background: none; border: none; font-size: 1.25rem; cursor: pointer; padding: 4px 6px; color: var(--text); }
+        .icon-btn.aa { font-size: 0.9375rem; font-weight: bold; border: 1px solid var(--border); border-radius: 8px; }
+        .clock { font-size: 1.125rem; font-weight: bold; color: var(--accent); font-variant-numeric: tabular-nums; margin-left: 4px; }
+
+        .note { background: var(--success); color: var(--success-text); border-radius: 10px; padding: 8px 12px; font-size: 0.8125rem; text-align: center; }
+
+        .next-card { background: var(--card); border-radius: 10px; padding: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .next-title { font-size: 0.8125rem; font-weight: bold; color: var(--text-muted); margin-bottom: 8px; }
+        .next-row { display: flex; align-items: center; gap: 10px; width: 100%; background: var(--bg); border: none; border-radius: 8px; padding: 10px; margin-bottom: 6px; color: var(--text); cursor: pointer; text-align: left; box-sizing: border-box; }
+        .next-row:last-child { margin-bottom: 0; }
+        .nr-time { font-size: 1.125rem; font-weight: bold; min-width: 3.4rem; font-variant-numeric: tabular-nums; }
+        .nr-info { flex: 1; display: flex; flex-direction: column; font-size: 0.875rem; line-height: 1.3; }
+        .nr-info small { color: var(--text-muted); font-size: 0.75rem; }
+        .nr-in { font-size: 0.75rem; color: var(--success-text); font-weight: bold; text-align: right; }
+
+        .search-wrap { position: relative; }
+        .search-box { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 1rem; box-sizing: border-box; }
+        .suggest { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; z-index: 50; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+        .suggest-item { display: block; width: 100%; text-align: left; padding: 12px; background: none; border: none; border-bottom: 1px solid var(--border); color: var(--text); font-size: 0.9375rem; cursor: pointer; }
+        .suggest-item:last-child { border-bottom: none; }
+
         .day-toggle { display: flex; background: var(--card); border-radius: 10px; padding: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
-        .day-btn { flex: 1; padding: 12px; border: none; background: none; font-size: 16px; font-weight: bold; color: var(--text-muted); border-radius: 8px; cursor: pointer; }
+        .day-btn { flex: 1; padding: 12px; border: none; background: none; font-size: 1rem; font-weight: bold; color: var(--text-muted); border-radius: 8px; cursor: pointer; }
         .day-btn.active { background: var(--accent); color: #ffffff; }
+
+        .pins { display: flex; gap: 8px; overflow-x: auto; }
+        .pins::-webkit-scrollbar { display: none; }
+        .pin-chip { padding: 8px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 20px; font-size: 0.8125rem; font-weight: bold; white-space: nowrap; cursor: pointer; color: var(--text); }
+
         .route-tabs { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; }
         .route-tabs::-webkit-scrollbar { display: none; }
-        .route-btn { padding: 10px 15px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-weight: bold; white-space: nowrap; cursor: pointer; color: var(--text); }
+        .route-btn { padding: 10px 15px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; font-size: 0.875rem; font-weight: bold; white-space: nowrap; cursor: pointer; color: var(--text); }
         .route-btn.active { background: rgba(0, 123, 255, 0.1); border-color: var(--accent); color: var(--accent); }
+
         .schedule { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .column { background: var(--card); padding: 10px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); text-align: center; cursor: pointer; border: 2px solid transparent; transition: 0.2s; }
         .column.selected { border-color: var(--accent); }
-        .column-title { font-size: 13px; font-weight: bold; color: var(--text-muted); margin-bottom: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--bg); }
+        .column-title { font-size: 0.8125rem; font-weight: bold; color: var(--text-muted); margin-bottom: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--bg); }
         .time-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
-        .time-item { padding: 10px; background: var(--bg); border-radius: 8px; font-size: 16px; font-weight: bold; }
+        .time-item { padding: 10px; background: var(--bg); border-radius: 8px; font-size: 1rem; font-weight: bold; }
         .time-item.past { opacity: 0.4; }
         .time-item.next { background: var(--success); color: var(--success-text); border: 1px solid var(--success-text); display: flex; flex-direction: column; align-items: center; }
-        .countdown { font-size: 11px; margin-top: 4px; opacity: 0.9; font-weight: normal; }
-        .no-more { font-size: 12px; color: var(--text-muted); padding: 8px 0 2px; }
-        .hint { font-size: 12px; color: var(--text-muted); text-align: center; margin-top: -5px; }
+        .countdown { font-size: 0.6875rem; margin-top: 4px; opacity: 0.9; font-weight: normal; }
+        .no-more { font-size: 0.75rem; color: var(--text-muted); padding: 6px 0 2px; }
+        .hint { font-size: 0.75rem; color: var(--text-muted); text-align: center; margin-top: -5px; }
+
+        .tools-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .tool-btn { padding: 12px 6px; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 10px; font-size: 0.875rem; font-weight: bold; cursor: pointer; }
+
         .buttons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .action-btn { padding: 15px 5px; background: var(--accent); color: #ffffff; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1); display: flex; justify-content: center; align-items: center; gap: 5px; }
+        .action-btn { padding: 15px 5px; background: var(--accent); color: #ffffff; border: none; border-radius: 10px; font-size: 0.875rem; font-weight: bold; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1); display: flex; justify-content: center; align-items: center; gap: 5px; }
         .action-btn:disabled { opacity: 0.6; cursor: default; }
         .action-btn.map { background: #28a745; }
         .action-btn.near { background: #ff9800; grid-column: span 2; }
+        .action-btn.trip { background: #6f42c1; }
+        .action-btn.all { background: #17a2b8; grid-column: span 2; }
+        .action-btn.pick { background: #6c757d; }
+
+        .install-card { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; font-size: 0.8125rem; }
+        .install-card span { flex: 1; }
+        .install-card .tool-btn { padding: 8px 12px; background: var(--accent); color: #fff; border: none; }
+        .footer { text-align: center; font-size: 0.75rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 8px; align-items: center; padding-bottom: 10px; }
+        .link-btn { background: none; border: none; color: var(--accent); font-size: 0.8125rem; cursor: pointer; text-decoration: underline; }
+
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; z-index: 1000; }
         .modal.active { display: flex; }
-        .modal-box { background: var(--card); color: var(--text); width: 100%; max-width: 400px; max-height: 80vh; border-radius: 15px; padding: 20px; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; }
+        .modal-box { background: var(--card); color: var(--text); width: 100%; max-width: 420px; max-height: 85vh; border-radius: 15px; padding: 20px; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; }
         .modal-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-        .modal-header h2 { margin: 0; font-size: 18px; }
-        .close-btn { background: var(--bg); color: var(--text); border: none; padding: 8px 12px; border-radius: 5px; font-size: 16px; cursor: pointer; flex-shrink: 0; }
+        .modal-header h2 { margin: 0; font-size: 1.125rem; }
+        .close-btn { background: var(--bg); color: var(--text); border: none; padding: 8px 12px; border-radius: 5px; font-size: 1rem; cursor: pointer; flex-shrink: 0; }
         .modal-body { overflow-y: auto; }
         .stops-list { list-style: none; padding: 0; margin: 0; }
-        .stop-item { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 15px; display: flex; align-items: center; gap: 10px; }
-        .stop-item::before { content: '•'; color: var(--accent); font-size: 24px; line-height: 1; }
-        .empty-msg { text-align: center; color: var(--text-muted); font-style: italic; padding: 20px 0; }
-        .near-name { font-size: 20px; font-weight: bold; }
-        .near-dist { color: var(--text-muted); margin: 6px 0 14px; font-size: 14px; }
-        .near-warn { background: rgba(255,152,0,0.15); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-bottom: 14px; }
-        .near-title { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
-        .near-route { display: block; width: 100%; text-align: left; margin-bottom: 8px; padding: 12px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
+        .stop-item { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.9375rem; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .stop-item::before { content: '•'; color: var(--accent); font-size: 1.5rem; line-height: 1; }
+        .empty-msg { text-align: center; color: var(--text-muted); font-style: italic; padding: 20px 0; list-style: none; }
+
+        .near-name { font-size: 1.25rem; font-weight: bold; }
+        .near-dist { color: var(--text-muted); margin: 6px 0 14px; font-size: 0.875rem; }
+        .near-warn { background: var(--warn); border-radius: 8px; padding: 8px 10px; font-size: 0.8125rem; margin-bottom: 14px; }
+        .near-title { font-size: 0.8125rem; color: var(--text-muted); margin: 12px 0 8px; }
+        .near-route { display: block; width: 100%; text-align: left; margin-bottom: 8px; padding: 12px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; font-size: 0.9375rem; font-weight: bold; cursor: pointer; box-sizing: border-box; }
+        .go-row { background: var(--bg); border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 0.875rem; line-height: 1.4; }
+        .act-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+        .act-row .near-route { margin: 0; text-align: center; }
+
+        .pick-input { position: sticky; top: 0; margin-bottom: 8px; }
+        .pick-item { display: block; width: 100%; text-align: left; padding: 12px 4px; background: none; border: none; border-bottom: 1px solid var(--border); color: var(--text); font-size: 0.9375rem; cursor: pointer; }
+
+        .trip-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+        .trip-form label { font-size: 0.75rem; color: var(--text-muted); display: block; }
+        .sel { width: 100%; padding: 12px 8px; margin-top: 4px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 1rem; box-sizing: border-box; }
+        .swap-btn { grid-row: 1 / span 2; grid-column: 2; align-self: center; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; font-size: 1.25rem; padding: 12px 10px; cursor: pointer; }
+        .trip-card { display: block; width: 100%; text-align: left; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 8px; cursor: pointer; box-sizing: border-box; }
+        .tc-top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9375rem; }
+        .tc-top span { color: var(--text-muted); font-size: 0.8125rem; text-align: right; }
+        .tc-sub { font-size: 0.75rem; color: var(--text-muted); margin: 6px 0; }
+        .tc-times { display: flex; gap: 8px; flex-wrap: wrap; }
+        .tc-times span { background: var(--success); color: var(--success-text); border-radius: 6px; padding: 4px 8px; font-weight: bold; font-size: 0.875rem; }
+
         .map-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; height: 100dvh; background: var(--card); z-index: 2000; flex-direction: column; }
         .map-modal.active { display: flex; }
         .map-header { padding: 12px 15px; background: var(--card); color: var(--text); display: flex; justify-content: space-between; align-items: center; gap: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 2001; }
-        .map-header h2 { margin: 0; font-size: 16px; }
+        .map-header h2 { margin: 0; font-size: 1rem; }
         .map-wrap { position: relative; flex: 1; min-height: 0; }
         #map { position: absolute; inset: 0; }
-        .loading-spinner { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); font-size: 14px; color: #ffffff; font-weight: bold; z-index: 1100; background: rgba(0,0,0,0.8); padding: 10px 20px; border-radius: 20px; text-align: center; max-width: 90%; }
+        .loading-spinner { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); font-size: 0.875rem; color: #ffffff; font-weight: bold; z-index: 1100; background: rgba(0,0,0,0.8); padding: 10px 20px; border-radius: 20px; text-align: center; max-width: 90%; }
+        .legend { position: absolute; top: 10px; right: 10px; z-index: 1100; display: flex; flex-direction: column; gap: 6px; max-width: 70%; }
+        .legend-item { display: flex; align-items: center; gap: 6px; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 0.8125rem; cursor: pointer; }
+        .legend-item.off { opacity: 0.4; }
+        .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+
+        .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(0,0,0,0.85); color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 0.875rem; z-index: 3000; max-width: 90%; text-align: center; }
     </style>
 </head>
 <body>
 
-    <div class="header">
-        <h1>Автобусы <button class="theme-btn" onclick="toggleTheme()" id="themeBtn" aria-label="Сменить тему">🌙</button></h1>
-        <div class="clock" id="clock">--:--</div>
+    <div class="banner" id="banner" hidden>
+        <span id="bannerText"></span>
+        <button data-act="bannerClose" aria-label="Скрыть объявление">✕</button>
     </div>
 
-    <input type="search" class="search-box" id="searchBox" placeholder="Поиск по остановке или номеру..." oninput="onSearch()">
+    <div class="header">
+        <h1>Автобусы</h1>
+        <div class="head-tools">
+            <button class="icon-btn aa" data-act="font" aria-label="Размер текста">Aa</button>
+            <button class="icon-btn" id="themeBtn" data-act="theme" aria-label="Сменить тему">🌙</button>
+            <div class="clock" id="clock">--:--</div>
+        </div>
+    </div>
+
+    <div class="note" id="holidayNote" hidden></div>
+
+    <div class="next-card" id="nextCard"><div class="empty-msg">Загрузка…</div></div>
+
+    <div class="search-wrap">
+        <input type="search" class="search-box" id="searchBox" data-act="search" placeholder="Поиск по остановке или номеру..." autocomplete="off">
+        <div class="suggest" id="suggest" hidden></div>
+    </div>
 
     <div class="day-toggle">
-        <button class="day-btn" id="dayWeekdays" onclick="changeDay('weekdays')">Будни</button>
-        <button class="day-btn" id="dayWeekends" onclick="changeDay('weekends')">Выходные</button>
+        <button class="day-btn" id="dayWeekdays" data-act="day" data-day="weekdays">Будни</button>
+        <button class="day-btn" id="dayWeekends" data-act="day" data-day="weekends">Выходные</button>
     </div>
+
+    <div class="pins" id="pins" hidden></div>
 
     <div class="route-tabs" id="routeTabs"></div>
 
     <div class="schedule">
-        <div class="column selected" id="colLeft" onclick="setDirection('left')">
+        <div class="column selected" id="colLeft" data-act="dir" data-dir="left">
             <div class="column-title" id="titleLeft">Туда</div>
             <ul class="time-list" id="listLeft"></ul>
         </div>
-        <div class="column" id="colRight" onclick="setDirection('right')">
+        <div class="column" id="colRight" data-act="dir" data-dir="right">
             <div class="column-title" id="titleRight">Обратно</div>
             <ul class="time-list" id="listRight"></ul>
         </div>
     </div>
+    <div class="hint" id="dayNote" hidden></div>
     <div class="hint">Нажмите на колонку, чтобы выбрать направление для остановок и карты</div>
 
+    <div class="tools-row">
+        <button class="tool-btn" data-act="pins">⭐ Быстрый доступ</button>
+        <button class="tool-btn" data-act="share">🔗 Поделиться</button>
+    </div>
+
     <div class="buttons-grid">
-        <button class="action-btn" onclick="showStops()">📍 Остановки</button>
-        <button class="action-btn map" onclick="openMap()">🗺️ Маршрут</button>
-        <button class="action-btn near" id="nearBtn" onclick="findNearestStop()">📡 Ближайшая остановка</button>
+        <button class="action-btn" data-act="stops">📍 Остановки</button>
+        <button class="action-btn map" data-act="map">🗺️ Маршрут</button>
+        <button class="action-btn near" id="nearBtn" data-act="near">📡 Ближайшая остановка</button>
+        <button class="action-btn pick" data-act="pick">🔎 Выбрать остановку</button>
+        <button class="action-btn trip" data-act="trip">🧭 Как доехать</button>
+        <button class="action-btn all" data-act="allmap">🌈 Все маршруты на карте</button>
+    </div>
+
+    <div class="install-card" id="installCard" hidden>
+        <span id="installText"></span>
+        <button class="tool-btn" id="installBtn" data-act="install">Установить</button>
+        <button class="close-btn" data-act="installClose" aria-label="Скрыть">✕</button>
+    </div>
+
+    <div class="footer">
+        <div id="updatedText"></div>
+        <button class="link-btn" id="reportBtn" data-act="report" hidden>✉️ Нашли ошибку? Сообщить</button>
     </div>
 
     <div class="modal" id="modal">
         <div class="modal-box">
-            <div class="modal-header"><h2 id="modalTitle">Остановки</h2><button class="close-btn" onclick="closeModal()">Закрыть</button></div>
+            <div class="modal-header"><h2 id="modalTitle"></h2><button class="close-btn" data-act="closeModal">Закрыть</button></div>
             <div class="modal-body" id="modalBody"></div>
         </div>
     </div>
 
     <div class="map-modal" id="mapModal">
-        <div class="map-header"><h2 id="mapTitle">Маршрут на карте</h2><button class="close-btn" onclick="closeMap()">Закрыть</button></div>
+        <div class="map-header"><h2 id="mapTitle">Карта</h2><button class="close-btn" data-act="closeMap">Закрыть</button></div>
         <div class="map-wrap">
             <div id="map"></div>
+            <div class="legend" id="mapLegend" hidden></div>
             <div class="loading-spinner" id="mapLoading" style="display:none"></div>
         </div>
     </div>
 
-    <script>
-        // Старый кэш координат больше не используется
-        try { localStorage.removeItem('stopCoordsCache'); localStorage.removeItem('savedDay'); } catch (e) {}
+    <div class="toast" id="toast" hidden></div>
 
+    <script>
+    (function () {
+        'use strict';
+
+        // ============ Утилиты ============
         const $ = id => document.getElementById(id);
         const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const norm = s => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[«»"“”]/g, '').replace(/\s+/g, ' ').trim();
         const pad = n => String(n).padStart(2, '0');
         const store = {
             get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-            set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+            set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+            getJSON(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
+            setJSON(k, v) { this.set(k, JSON.stringify(v)); }
         };
+        function hashStr(s) {
+            let h = 5381;
+            for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+            return (h >>> 0).toString(36);
+        }
+        try { localStorage.removeItem('stopCoordsCache'); localStorage.removeItem('savedDay'); } catch (e) {}
 
-        // ---------- Данные ----------
-        const S121 = ["Улица 20 лет ВЛКСМ", "Старый рынок", "Октябрь", "Детский мир", "Новинка", "Кинотеатр «Космос»", "Улица Титова", "Шлюзы", "1-й микрорайон", "УДСР", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз", "Ивановка (СПТУ-58)", "База", "Дачи Химик-2", "Верхняя улица", "Сбросной канал", "Красный Яр-1", "Красный Яр-2", "Управление", "Магазин", "Трудовой переулок", "Улица Гагарина", "Рабочий переулок", "Красный Яр — Подсобное хозяйство"];
-        const S201 = ["Улица 20 лет ВЛКСМ", "Старый рынок", "Кинотеатр «Октябрь»", "«Детский мир»", "«Новинка»", "Кинотеатр «Космос»", "Улица Титова", "Шлюзы", "1-й микрорайон", "УДСР", "Нефтебаза", "Новое кладбище", "Начальная школа", "Кладбище № 3", "Аптечный переулок", "Дачная", "Улица Лесхоз", "Ивановка (СПТУ-58)"];
-        const S7 = ["7-й микрорайон", "Колизей", "Колосок", "Словакия", "Микрорайон 8А", "Лицей № 1", "Саратовское шоссе", "Профилакторий", "Лицей № 38", "Рынок 4Б", "СТО", "Улица Шевченко", "Кинотеатр «Россия»", "Рынок", "Башмачок", "АТК-1", "1-й микрорайон", "УДСР", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз", "Ивановка – СПТУ-58"];
-        const S121_7 = [...S7, "База", "Дачи Химик-2", "Верхняя улица", "Сбросной канал", "Красный Яр-1", "Красный Яр-2", "Управление", "Магазин", "Трудовой переулок", "Улица Гагарина", "Рабочий переулок", "Красный Яр — Подсобное хозяйство"];
-        const S202_R = ["Улица Лесхоз", "Дачная", "Аптечный переулок", "УДСР", "Турист", "Почта", "Кинотеатр «Россия»", "Универсам", "Кинотеатр «Россия»", "Почта", "УДСР", "Турист", "Нефтебаза", "Новое кладбище", "Начальная школа", "Аптечный переулок", "Дачная", "Улица Лесхоз", "СПТУ-58"];
+        let toastTimer = null;
+        function toast(msg) {
+            const el = $('toast');
+            el.textContent = msg; el.hidden = false;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+        }
 
-        const data = {
-            weekdays: [
-                { id: "121_st", name: "121 (Ст.город)", leftTitle: "Из Балакова", rightTitle: "Из Кр. Яра", leftTimes: ["5:35", "7:25", "9:15", "12:10", "14:55", "17:00", "18:50"], rightTimes: ["6:30", "8:20", "10:10", "13:05", "15:50", "17:55", "19:45"], stopsLeft: S121, stopsRight: [] },
-                { id: "201_st", name: "201 (Ст.город)", leftTitle: "Из Балакова", rightTitle: "Из Ивановки", leftTimes: ["6:00", "7:10", "11:30", "14:25", "16:45", "17:55"], rightTimes: ["6:35", "7:45", "12:05", "15:00", "17:20", "18:30"], stopsLeft: S201, stopsRight: [] },
-                { id: "121_7", name: "121 доп. (7 мкр-н)", leftTitle: "Из Балакова", rightTitle: "Из Кр. Яра", leftTimes: ["6:20", "8:10", "13:35", "15:25", "17:42"], rightTimes: ["7:15", "9:05", "14:30", "16:20", "18:37"], stopsLeft: S121_7, stopsRight: [] },
-                { id: "202_7", name: "202 (7 мкр-н)", leftTitle: "Из Балакова", rightTitle: "Из Ивановки", leftTimes: ["5:50", "7:10", "8:30", "10:50"], rightTimes: ["6:33", "7:53", "9:13", "11:33"], stopsLeft: S7, stopsRight: S202_R }
-            ],
-            weekends: [
-                { id: "121_st", name: "121 (Ст.город)", leftTitle: "Из Балакова", rightTitle: "Из Кр. Яра", leftTimes: ["5:35", "7:25", "9:15", "12:10", "14:55", "17:00", "18:50"], rightTimes: ["6:30", "8:20", "10:10", "13:05", "15:50", "17:55", "19:45"], stopsLeft: S121, stopsRight: [] },
-                { id: "201_st", name: "201 (Ст.город)", leftTitle: "Из Балакова", rightTitle: "Из Ивановки", leftTimes: ["7:10", "11:30", "14:25", "16:45"], rightTimes: ["7:45", "12:05", "15:00", "17:20"], stopsLeft: S201, stopsRight: [] },
-                { id: "121_7", name: "121 доп. (7 мкр-н)", leftTitle: "Из Балакова", rightTitle: "Из Кр. Яра", leftTimes: ["6:20", "8:10", "13:35", "17:42"], rightTimes: ["7:15", "9:05", "14:30", "18:37"], stopsLeft: S121_7, stopsRight: [] },
-                { id: "202_7", name: "202 (7 мкр-н)", leftTitle: "Из Балакова", rightTitle: "Из Ивановки", leftTimes: ["5:50", "7:10", "8:30", "10:50"], rightTimes: ["6:23", "7:53", "9:13", "11:33"], stopsLeft: S7, stopsRight: S202_R }
-            ]
-        };
+        // ============ Состояние ============
+        let DB = null, routes = [];
+        let stopGroups = new Map(), nameToKey = new Map(), groupsSorted = [];
+        let NOW = { y: 2000, m: 1, d: 1, h: 0, mi: 0 };
+        let TODAY = { type: 'weekdays', holiday: false };
+        let viewDay = 'weekdays', viewDayAuto = true;
+        let currentRouteId = store.get('savedRoute') || '';
+        let currentDirection = store.get('savedDir') === 'right' ? 'right' : 'left';
+        let mapInstance = null, mapToken = 0;
+        let userPos = null, deferredInstall = null;
 
-        const stopCoords = {
-            "Улица 20 лет ВЛКСМ": [52.0263, 47.7942],
-            "Старый рынок": [52.0285, 47.7975],
-            "Октябрь": [52.0295, 47.8005],
-            "Кинотеатр «Октябрь»": [52.0295, 47.8005],
-            "Детский мир": [52.0300, 47.8020],
-            "«Детский мир»": [52.0300, 47.8020],
-            "Новинка": [52.0305, 47.8035],
-            "«Новинка»": [52.0305, 47.8035],
-            "Кинотеатр «Космос»": [52.0288, 47.8070],
-            "Улица Титова": [52.0250, 47.8100],
-            "Шлюзы": [52.0220, 47.8135],
-            "1-й микрорайон": [52.0195, 47.8160],
-            "УДСР": [52.0175, 47.8120],
-            "Нефтебаза": [52.0160, 47.8050],
-            "Новое кладбище": [52.0130, 47.7750],
-            "Начальная школа": [52.0120, 47.7650],
-            "Кладбище № 3": [52.0115, 47.7550],
-            "Аптечный переулок": [52.0110, 47.7510],
-            "Дачная": [52.0105, 47.7480],
-            "Улица Лесхоз": [52.0100, 47.7450],
-            "Ивановка (СПТУ-58)": [52.0085, 47.7400],
-            "Ивановка – СПТУ-58": [52.0085, 47.7400],
-            "СПТУ-58": [52.0085, 47.7400],
-            "База": [52.0100, 47.7350],
-            "Дачи Химик-2": [52.0120, 47.7250],
-            "Дачи «Химик-2»": [52.0120, 47.7250],
-            "Верхняя улица": [52.0140, 47.7150],
-            "Сбросной канал": [52.0150, 47.7050],
-            "Красный Яр-1": [52.0160, 47.6950],
-            "Красный Яр-2": [52.0170, 47.6900],
-            "Управление": [52.0180, 47.6850],
-            "Магазин": [52.0190, 47.6800],
-            "Трудовой переулок": [52.0200, 47.6750],
-            "Улица Гагарина": [52.0210, 47.6700],
-            "Рабочий переулок": [52.0220, 47.6650],
-            "Красный Яр — Подсобное хозяйство": [52.0230, 47.6600],
-            "7-й микрорайон": [52.0470, 47.8010],
-            "Колизей": [52.0450, 47.8030],
-            "Колосок": [52.0430, 47.8060],
-            "Словакия": [52.0410, 47.8080],
-            "Микрорайон 8А": [52.0390, 47.8100],
-            "Лицей № 1": [52.0370, 47.8130],
-            "Саратовское шоссе": [52.0350, 47.8150],
-            "Профилакторий": [52.0330, 47.8180],
-            "Лицей № 38": [52.0310, 47.8200],
-            "Рынок 4Б": [52.0290, 47.8230],
-            "СТО": [52.0270, 47.8250],
-            "Улица Шевченко": [52.0250, 47.8270],
-            "Кинотеатр «Россия»": [52.0240, 47.8290],
-            "Рынок": [52.0220, 47.8310],
-            "Башмачок": [52.0200, 47.8330],
-            "АТК-1": [52.0180, 47.8350],
-            "Турист": [52.0160, 47.8370],
-            "Почта": [52.0140, 47.8390],
-            "Универсам": [52.0120, 47.8410]
-        };
-
-        // ---------- Время (Балаково — UTC+4) ----------
+        // ============ Время (Балаково — UTC+4) ============
         const TZ = 'Europe/Saratov';
-        const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const FIXED_HOLIDAYS = ['01-01', '01-02', '01-03', '01-04', '01-05', '01-06', '01-07', '01-08', '02-23', '03-08', '05-01', '05-09', '06-12', '11-04'];
+
         function nowInfo() {
             try {
-                const parts = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
-                const get = t => parts.find(p => p.type === t).value;
-                return { h: +get('hour'), m: +get('minute'), wd: get('weekday') };
+                const parts = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+                const g = t => +parts.find(p => p.type === t).value;
+                return { y: g('year'), m: g('month'), d: g('day'), h: g('hour'), mi: g('minute') };
             } catch (e) {
                 const d = new Date();
-                return { h: d.getHours(), m: d.getMinutes(), wd: WD[d.getDay()] };
+                return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate(), h: d.getHours(), mi: d.getMinutes() };
             }
         }
-        const nowMinutes = () => { const n = nowInfo(); return n.h * 60 + n.m; };
+        function addDays(y, m, d, n) {
+            const t = new Date(Date.UTC(y, m - 1, d + n));
+            return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
+        }
+        // Тип расписания на дату: будни или выходные (с учётом праздников из data.json)
+        function dayInfo(y, m, d) {
+            const wdn = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+            const iso = `${y}-${pad(m)}-${pad(d)}`;
+            const hc = (DB && DB.holidays) || {};
+            const extraH = hc.extraHolidays || [], extraW = hc.extraWorkdays || [];
+            const useW = hc.useWeekendSchedule !== false;
+            const holiday = FIXED_HOLIDAYS.includes(`${pad(m)}-${pad(d)}`) || extraH.includes(iso);
+            if (extraW.includes(iso)) return { type: 'weekdays', holiday: false };
+            if (holiday && useW) return { type: 'weekends', holiday: true };
+            return { type: (wdn === 0 || wdn === 6) ? 'weekends' : 'weekdays', holiday };
+        }
+        const nowMin = () => NOW.h * 60 + NOW.mi;
         const toMins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-
         function formatMins(mins) {
             if (mins <= 0) return 'Отправляется сейчас';
             if (mins < 60) return `Через ${mins} мин`;
             const h = Math.floor(mins / 60), m = mins % 60;
             return m ? `Через ${h} ч ${m} мин` : `Через ${h} ч`;
         }
+        const inText = mins => formatMins(mins).replace('Через', 'через').replace('Отправляется сейчас', 'сейчас');
 
-        // ---------- Состояние ----------
-        const initialWd = nowInfo().wd;
-        let currentDay = (initialWd === 'Sat' || initialWd === 'Sun') ? 'weekends' : 'weekdays';
-        let currentRouteId = store.get('savedRoute') || '121_st';
-        let currentDirection = 'left';
-        let mapInstance = null;
-        let mapToken = 0;
+        // ============ Данные ============
+        const routeById = id => routes.find(r => r.id === id);
+        const shortName = r => r.name.replace(/\s*\(.*$/, '');
+        const dirTitle = (r, dir) => dir === 'left' ? r.leftTitle : r.rightTitle;
+        const timesOf = (r, day, dir) => ((r.times && r.times[day] && r.times[day][dir]) || []);
+        // Если у обратного направления нет своего списка остановок — это те же остановки в обратном порядке
+        const stopsFor = (r, dir) => dir === 'left' ? r.stopsLeft : ((r.stopsRight && r.stopsRight.length) ? r.stopsRight : [...r.stopsLeft].reverse());
+        const stopKeysOf = (r, dir) => stopsFor(r, dir).map(n => nameToKey.get(n));
+        const cleanName = n => n.replace(/^«(.*)»$/, '$1');
 
-        function getActive() {
-            const routes = data[currentDay];
-            const r = routes.find(x => x.id === currentRouteId) || routes[0];
-            currentRouteId = r.id;
+        function buildStopIndex() {
+            stopGroups = new Map(); nameToKey = new Map();
+            routes.forEach(r => [...r.stopsLeft, ...(r.stopsRight || [])].forEach(name => {
+                const c = DB.stops[name];
+                const key = c ? c[0].toFixed(5) + ',' + c[1].toFixed(5) : 'n:' + norm(name);
+                let g = stopGroups.get(key);
+                if (!g) { g = { key, name: cleanName(name), coords: c || null, names: new Set() }; stopGroups.set(key, g); }
+                g.names.add(name);
+                nameToKey.set(name, key);
+            }));
+            groupsSorted = [...stopGroups.values()].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+        }
+
+        async function loadData() {
+            try {
+                const resp = await fetch('data.json', { cache: 'no-cache' });
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                DB = await resp.json();
+                routes = DB.routes;
+                buildStopIndex();
+                return true;
+            } catch (e) {
+                $('nextCard').innerHTML = '<div class="empty-msg">Не удалось загрузить расписание.<br>Проверьте интернет и попробуйте снова.</div><button class="tool-btn" style="width:100%" data-act="reload">Повторить</button>';
+                return false;
+            }
+        }
+
+        // ============ Расчёт рейсов ============
+        function upcomingToday(limit) {
+            const nm = nowMin(), list = [];
+            routes.forEach(r => ['left', 'right'].forEach(dir => timesOf(r, TODAY.type, dir).forEach(t => {
+                const m = toMins(t);
+                if (m >= nm) list.push({ r, dir, t, mins: m - nm });
+            })));
+            list.sort((a, b) => a.mins - b.mins || a.r.name.localeCompare(b.r.name, 'ru'));
+            return limit ? list.slice(0, limit) : list;
+        }
+        function tomorrowType() { const t = addDays(NOW.y, NOW.m, NOW.d, 1); return dayInfo(t.y, t.m, t.d).type; }
+        function firstTomorrow(r, dir) { const times = timesOf(r, tomorrowType(), dir); return times.length ? times[0] : null; }
+        function firstTomorrowAny() {
+            let best = null;
+            routes.forEach(r => ['left', 'right'].forEach(dir => {
+                const t = firstTomorrow(r, dir);
+                if (t && (!best || toMins(t) < toMins(best.t))) best = { r, dir, t };
+            }));
+            return best;
+        }
+
+        // ============ Отрисовка ============
+        function renderNextCard() {
+            if (!DB) return;
+            const up = upcomingToday(3);
+            let html = '<div class="next-title">Ближайшие рейсы</div>';
+            if (up.length) {
+                html += up.map(x => `<button class="next-row" data-act="openRoute" data-id="${esc(x.r.id)}" data-dir="${x.dir}" data-day="${TODAY.type}">
+                    <span class="nr-time">${x.t}</span>
+                    <span class="nr-info"><b>${esc(x.r.name)}</b><small>${esc(dirTitle(x.r, x.dir))}</small></span>
+                    <span class="nr-in">${inText(x.mins)}</span></button>`).join('');
+            } else {
+                const ft = firstTomorrowAny();
+                html += '<div class="empty-msg" style="padding:6px 0">На сегодня рейсов больше нет.' +
+                    (ft ? `<br>Завтра первый: <b>${ft.t}</b> · ${esc(ft.r.name)} · ${esc(dirTitle(ft.r, ft.dir))}` : '') + '</div>';
+            }
+            $('nextCard').innerHTML = html;
+        }
+
+        function renderHoliday() {
+            const el = $('holidayNote');
+            const useW = !DB || !DB.holidays || DB.holidays.useWeekendSchedule !== false;
+            if (DB && TODAY.holiday && useW) { el.textContent = '🎉 Сегодня праздничный день: действует расписание выходных'; el.hidden = false; }
+            else el.hidden = true;
+        }
+
+        function matchingRoutes(q) {
+            const nq = norm(q);
+            return routes.filter(r => !nq || norm(r.name).includes(nq) || [...r.stopsLeft, ...(r.stopsRight || [])].some(s => norm(s).includes(nq)));
+        }
+        function renderTabs() {
+            const tabs = $('routeTabs');
+            const list = matchingRoutes($('searchBox').value);
+            tabs.innerHTML = '';
+            if (!list.length) { tabs.innerHTML = '<div class="empty-msg" style="padding:10px 0">Ничего не найдено</div>'; return; }
+            list.forEach(r => {
+                const btn = document.createElement('button');
+                btn.className = 'route-btn' + (r.id === currentRouteId ? ' active' : '');
+                btn.textContent = r.name;
+                btn.dataset.act = 'route'; btn.dataset.id = r.id;
+                tabs.appendChild(btn);
+            });
+        }
+
+        function renderColumn(el, r, dir) {
+            const times = timesOf(r, viewDay, dir);
+            if (!times.length) { el.innerHTML = '<li class="empty-msg">Нет рейсов</li>'; return; }
+            if (viewDay !== TODAY.type) { el.innerHTML = times.map(t => `<li class="time-item">${t}</li>`).join(''); return; }
+            const nm = nowMin();
+            const nextIdx = times.findIndex(t => toMins(t) >= nm);
+            let html = times.map((t, i) => {
+                const cls = i === nextIdx ? 'next' : (nextIdx === -1 || i < nextIdx ? 'past' : '');
+                const cd = i === nextIdx ? `<span class="countdown">${formatMins(toMins(t) - nm)}</span>` : '';
+                return `<li class="time-item ${cls}">${t}${cd}</li>`;
+            }).join('');
+            if (nextIdx === -1) {
+                const ft = firstTomorrow(r, dir);
+                html += '<li class="no-more">На сегодня рейсов больше нет</li>';
+                html += ft ? `<li class="no-more">Завтра первый рейс в <b>${ft}</b></li>` : '<li class="no-more">Завтра рейсов нет</li>';
+            }
+            el.innerHTML = html;
+        }
+
+        function activeRoute() {
+            let r = routeById(currentRouteId);
+            if (!r) { r = routes[0]; currentRouteId = r.id; }
             return r;
         }
-        // Если для обратного направления нет своего списка — это те же остановки в обратном порядке
-        function stopsFor(route, dir) {
-            if (dir === 'left') return route.stopsLeft;
-            return route.stopsRight.length ? route.stopsRight : [...route.stopsLeft].reverse();
+        function renderSchedule() {
+            if (!DB) return;
+            const r = activeRoute();
+            $('titleLeft').textContent = r.leftTitle;
+            $('titleRight').textContent = r.rightTitle;
+            renderColumn($('listLeft'), r, 'left');
+            renderColumn($('listRight'), r, 'right');
+            const note = $('dayNote');
+            if (viewDay !== TODAY.type) {
+                note.textContent = `Показано расписание на ${viewDay === 'weekdays' ? 'будни' : 'выходные'}. Сегодня действует расписание на ${TODAY.type === 'weekdays' ? 'будни' : 'выходные'}.`;
+                note.hidden = false;
+            } else note.hidden = true;
         }
-        function dirTitle(route, dir) { return dir === 'left' ? route.leftTitle : route.rightTitle; }
+        function updateDayButtons() {
+            $('dayWeekdays').classList.toggle('active', viewDay === 'weekdays');
+            $('dayWeekends').classList.toggle('active', viewDay === 'weekends');
+        }
+        function applyDirectionUI() {
+            $('colLeft').classList.toggle('selected', currentDirection === 'left');
+            $('colRight').classList.toggle('selected', currentDirection === 'right');
+        }
+        function renderAll() {
+            updateDayButtons(); renderTabs(); renderSchedule(); renderPins();
+            renderNextCard(); renderHoliday(); applyDirectionUI();
+        }
 
-        // ---------- Тема ----------
+        function syncHash() {
+            try { history.replaceState(null, '', location.pathname + location.search + `#r=${currentRouteId}&d=${currentDirection}`); } catch (e) {}
+        }
+        function applyHash() {
+            const h = location.hash.replace(/^#/, '');
+            if (!h) return;
+            const p = new URLSearchParams(h);
+            const id = p.get('r'), d = p.get('d'), day = p.get('day');
+            if (id && routeById(id)) currentRouteId = id;
+            if (d === 'left' || d === 'right') currentDirection = d;
+            if (day === 'weekdays' || day === 'weekends') { viewDay = day; viewDayAuto = (day === TODAY.type); }
+        }
+
+        function selectRoute(id) {
+            currentRouteId = id; store.set('savedRoute', id);
+            renderTabs(); renderSchedule(); syncHash();
+            const act = document.querySelector('.route-btn.active');
+            if (act && act.scrollIntoView) act.scrollIntoView({ inline: 'center', block: 'nearest' });
+        }
+        function openRoute(id, dir, day) {
+            closeModal();
+            if (!routeById(id)) return;
+            currentRouteId = id; store.set('savedRoute', id);
+            if (dir === 'left' || dir === 'right') { currentDirection = dir; store.set('savedDir', dir); }
+            if (day === 'weekdays' || day === 'weekends') { viewDay = day; viewDayAuto = (day === TODAY.type); }
+            $('searchBox').value = ''; hideSuggest();
+            renderAll(); syncHash();
+            $('routeTabs').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function changeDay(day) {
+            viewDay = day; viewDayAuto = (day === TODAY.type);
+            updateDayButtons(); renderTabs(); renderSchedule();
+        }
+        function setDirection(dir) {
+            currentDirection = dir; store.set('savedDir', dir);
+            applyDirectionUI(); syncHash();
+        }
+
+        // ============ Поиск и подсказки ============
+        function hideSuggest() { const b = $('suggest'); b.hidden = true; b.innerHTML = ''; }
+        function renderSuggest(q) {
+            const nq = norm(q);
+            if (nq.length < 2) return hideSuggest();
+            const hits = groupsSorted.filter(g => [...g.names].some(n => norm(n).includes(nq))).slice(0, 6);
+            if (!hits.length) return hideSuggest();
+            $('suggest').innerHTML = hits.map(g => `<button class="suggest-item" data-act="stopInfo" data-key="${esc(g.key)}">📍 ${esc(g.name)}</button>`).join('');
+            $('suggest').hidden = false;
+        }
+        function onSearch() {
+            const q = $('searchBox').value;
+            const list = matchingRoutes(q);
+            if (list.length && !list.some(r => r.id === currentRouteId)) {
+                currentRouteId = list[0].id; store.set('savedRoute', currentRouteId);
+                renderSchedule();
+            }
+            renderTabs(); renderSuggest(q);
+        }
+
+        // ============ Окна ============
+        function openModal(title, html) {
+            $('modalTitle').textContent = title;
+            $('modalBody').innerHTML = html;
+            $('modalBody').scrollTop = 0;
+            $('modal').classList.add('active');
+        }
+        function closeModal() { $('modal').classList.remove('active'); }
+
+        function showStops() {
+            const r = activeRoute();
+            const stops = stopsFor(r, currentDirection);
+            const html = stops.length
+                ? '<ul class="stops-list">' + stops.map(s => `<li class="stop-item" data-act="stopInfo" data-key="${esc(nameToKey.get(s))}">${esc(s)}</li>`).join('') + '</ul>'
+                : '<div class="empty-msg">Нет данных.</div>';
+            openModal(`${r.name} · ${dirTitle(r, currentDirection)}`, html);
+        }
+
+        // ============ Информация об остановке ============
+        const fmtDist = d => d < 1000 ? `${Math.round(d)} м` : `${(d / 1000).toFixed(1)} км`;
+
+        function showStopInfo(key, opt) {
+            opt = opt || {};
+            const g = stopGroups.get(key);
+            if (!g) return;
+            const hasDist = typeof opt.dist === 'number';
+            const walkMin = hasDist ? Math.max(1, Math.round(opt.dist * 1.3 / 80)) : null; // по прямой ×1.3 на изгибы улиц, ~80 м/мин
+            const nm = nowMin();
+
+            const starts = [], through = [];
+            routes.forEach(r => {
+                const dirs = [];
+                ['left', 'right'].forEach(dir => {
+                    const keys = stopKeysOf(r, dir);
+                    if (!keys.includes(key)) return;
+                    dirs.push(dir);
+                    if (keys[0] === key) starts.push({ r, dir });
+                });
+                if (dirs.length) through.push({ r, dirs });
+            });
+
+            let html = '';
+            if (opt.fromPicker) html += '<button class="link-btn" data-act="pick" style="margin-bottom:8px">← Все остановки</button>';
+            html += `<div class="near-name">${esc(g.name)}</div>`;
+            if (hasDist) {
+                html += `<div class="near-dist">≈ ${fmtDist(opt.dist)} · около ${walkMin} мин пешком</div>`;
+                if (opt.dist > 5000) html += '<div class="near-warn">Вы далеко от остановок этих маршрутов. Возможно, геопозиция определена неточно.</div>';
+            } else html += '<div class="near-dist"></div>';
+
+            if (starts.length) {
+                html += '<div class="near-title">Отправление с этой остановки (сегодня):</div>';
+                html += starts.map(({ r, dir }) => {
+                    const times = timesOf(r, TODAY.type, dir);
+                    const nextT = times.find(t => toMins(t) >= nm);
+                    let line;
+                    if (!nextT) {
+                        const ft = firstTomorrow(r, dir);
+                        line = ft ? `сегодня рейсов больше нет, завтра в ${ft}` : 'сегодня рейсов больше нет';
+                    } else {
+                        const mins = toMins(nextT) - nm;
+                        line = `${nextT} (${inText(mins)})`;
+                        if (walkMin !== null) {
+                            if (mins >= walkMin) line += ' — ✅ успеете';
+                            else {
+                                const okT = times.find(t => toMins(t) - nm >= walkMin);
+                                line += ' — ⚠️ не успеете' + (okT ? `, успеете на ${okT}` : '');
+                            }
+                        }
+                    }
+                    return `<div class="go-row"><b>${esc(shortName(r))} · ${esc(dirTitle(r, dir))}</b><br>${line}</div>`;
+                }).join('');
+            } else if (through.length) {
+                html += '<div class="near-warn">Это промежуточная остановка: время прохода автобуса здесь не указано. В расписании время отправления с начальной остановки маршрута.</div>';
+            }
+
+            html += '<div class="near-title">Маршруты на этой остановке (нажмите, чтобы открыть расписание):</div>';
+            html += through.map(({ r, dirs }) =>
+                `<button class="near-route" data-act="openRoute" data-id="${esc(r.id)}" data-dir="${dirs[0]}" data-day="${TODAY.type}">${esc(r.name)}</button>`).join('');
+
+            html += '<div class="act-row">' +
+                `<button class="near-route" data-act="tripFrom" data-key="${esc(key)}">🧭 Поехать отсюда</button>` +
+                `<button class="near-route" data-act="tripTo" data-key="${esc(key)}">🏁 Поехать сюда</button>` +
+                ((userPos && g.coords) ? `<button class="near-route" data-act="walk" data-key="${esc(key)}" style="grid-column:span 2">🚶 Показать путь пешком</button>` : '') +
+                '</div>';
+
+            openModal(hasDist ? 'Ближайшая остановка' : 'Остановка', html);
+        }
+
+        function openStopPicker() {
+            openModal('Выбрать остановку', '<input type="search" id="pickInput" class="search-box pick-input" data-act="pickFilter" placeholder="Название остановки" autocomplete="off"><div id="pickList"></div>');
+            renderPickList();
+        }
+        function renderPickList() {
+            const input = $('pickInput'); if (!input) return;
+            const q = norm(input.value);
+            const list = groupsSorted.filter(g => !q || [...g.names].some(n => norm(n).includes(q)));
+            $('pickList').innerHTML = list.length
+                ? list.map(g => `<button class="pick-item" data-act="stopInfo" data-from="pick" data-key="${esc(g.key)}">📍 ${esc(g.name)}</button>`).join('')
+                : '<div class="empty-msg">Ничего не найдено</div>';
+        }
+
+        // ============ «Как доехать» ============
+        function findTrips(fromKey, toKey) {
+            const res = [];
+            routes.forEach(r => ['left', 'right'].forEach(dir => {
+                const keys = stopKeysOf(r, dir);
+                let found = null;
+                for (let i = 0; i < keys.length && !found; i++) {
+                    if (keys[i] !== fromKey) continue;
+                    for (let j = i + 1; j < keys.length; j++) if (keys[j] === toKey) { found = { i, j }; break; }
+                }
+                if (found) res.push({ r, dir, count: found.j - found.i, fromStart: keys[0] === fromKey });
+            }));
+            return res;
+        }
+        function openTrip(fromKey, toKey) {
+            const opts = sel => '<option value="">— выберите —</option>' + groupsSorted.map(g => `<option value="${esc(g.key)}"${g.key === sel ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
+            openModal('Как доехать',
+                `<div class="trip-form">
+                    <label>Откуда<select id="tripFrom" class="sel" data-act="tripChange">${opts(fromKey || '')}</select></label>
+                    <button class="swap-btn" data-act="tripSwap" aria-label="Поменять местами">⇅</button>
+                    <label>Куда<select id="tripTo" class="sel" data-act="tripChange">${opts(toKey || '')}</select></label>
+                </div><div id="tripResults"></div>`);
+            renderTrip();
+        }
+        function tripSwap() {
+            const a = $('tripFrom'), b = $('tripTo'); if (!a || !b) return;
+            const t = a.value; a.value = b.value; b.value = t; renderTrip();
+        }
+        function renderTrip() {
+            const a = $('tripFrom'), b = $('tripTo'), box = $('tripResults'); if (!a || !b || !box) return;
+            const f = a.value, t = b.value;
+            if (!f || !t) { box.innerHTML = '<div class="empty-msg">Выберите обе остановки</div>'; return; }
+            if (f === t) { box.innerHTML = '<div class="empty-msg">Остановки совпадают</div>'; return; }
+            const trips = findTrips(f, t);
+            if (!trips.length) { box.innerHTML = '<div class="empty-msg">Прямых маршрутов нет. Возможно, нужна пересадка.</div>'; return; }
+            const nm = nowMin();
+            box.innerHTML = '<div class="near-title">Время указано для отправления с начальной остановки направления. На промежуточных остановках автобус будет позже.</div>' +
+                trips.map(({ r, dir, count, fromStart }) => {
+                    const upcoming = timesOf(r, TODAY.type, dir).filter(x => toMins(x) >= nm).slice(0, 3);
+                    let times;
+                    if (upcoming.length) times = upcoming.map((x, i) => `<span>${x}${i === 0 ? ' · ' + inText(toMins(x) - nm) : ''}</span>`).join('');
+                    else { const ft = firstTomorrow(r, dir); times = `<span>${ft ? 'Завтра в ' + ft : 'Рейсов нет'}</span>`; }
+                    return `<button class="trip-card" data-act="openRoute" data-id="${esc(r.id)}" data-dir="${dir}" data-day="${TODAY.type}">
+                        <div class="tc-top"><b>${esc(r.name)}</b><span>${esc(dirTitle(r, dir))}</span></div>
+                        <div class="tc-sub">${count} ост. в пути${fromStart ? ' · ваша остановка начальная, время точное' : ''}</div>
+                        <div class="tc-times">${times}</div></button>`;
+                }).join('');
+        }
+
+        // ============ Быстрый доступ (избранное, дом, работа) ============
+        const PIN_ICON = { home: '🏠', work: '💼', fav: '⭐' };
+        const getPins = () => store.getJSON('pins', []).filter(p => routeById(p.id));
+        function renderPins() {
+            const pins = getPins(), box = $('pins');
+            box.hidden = !pins.length;
+            box.innerHTML = pins.map((p, i) => {
+                const r = routeById(p.id);
+                return `<button class="pin-chip" data-act="openPin" data-i="${i}">${PIN_ICON[p.label] || '⭐'} ${esc(shortName(r))} · ${esc(dirTitle(r, p.dir))}</button>`;
+            }).join('');
+        }
+        function openPins() {
+            const r = activeRoute(), pins = getPins();
+            let html = `<div class="near-title" style="margin-top:0">Закрепить «${esc(r.name)} · ${esc(dirTitle(r, currentDirection))}»:</div>
+                <button class="near-route" data-act="pin" data-label="home">🏠 Домой</button>
+                <button class="near-route" data-act="pin" data-label="work">💼 На работу</button>
+                <button class="near-route" data-act="pin" data-label="fav">⭐ В избранное</button>`;
+            if (pins.length) {
+                html += '<div class="near-title">Закреплено:</div>' + pins.map((p, i) => {
+                    const pr = routeById(p.id);
+                    return `<div style="display:flex;gap:8px"><button class="near-route" style="flex:1" data-act="openPin" data-i="${i}">${PIN_ICON[p.label] || '⭐'} ${esc(pr.name)} · ${esc(dirTitle(pr, p.dir))}</button><button class="near-route" style="width:auto" data-act="unpin" data-i="${i}" aria-label="Удалить">✕</button></div>`;
+                }).join('');
+            }
+            openModal('Быстрый доступ', html);
+        }
+        function pinCurrent(label) {
+            let pins = getPins();
+            if (label === 'fav') pins = pins.filter(p => !(p.label === 'fav' && p.id === currentRouteId && p.dir === currentDirection));
+            else pins = pins.filter(p => p.label !== label);
+            pins.push({ label, id: currentRouteId, dir: currentDirection });
+            store.setJSON('pins', pins);
+            renderPins(); openPins();
+            toast('Закреплено');
+        }
+        function unpin(i) {
+            const pins = getPins(); pins.splice(i, 1);
+            store.setJSON('pins', pins);
+            renderPins(); openPins();
+        }
+        function openPin(i) {
+            const p = getPins()[i]; if (!p) return;
+            openRoute(p.id, p.dir, TODAY.type);
+        }
+
+        async function shareLink() {
+            const url = location.origin + location.pathname + `#r=${currentRouteId}&d=${currentDirection}`;
+            const r = activeRoute();
+            const text = `${r.name} · ${dirTitle(r, currentDirection)}`;
+            if (navigator.share) {
+                try { await navigator.share({ title: 'Автобусы Балаково', text, url }); return; }
+                catch (e) { if (e && e.name === 'AbortError') return; }
+            }
+            try { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); }
+            catch (e) { window.prompt('Скопируйте ссылку:', url); }
+        }
+
+        function reportError() {
+            let c = (DB && DB.contact || '').trim();
+            if (!c) return;
+            if (c[0] === '@') c = 'https://t.me/' + c.slice(1);
+            else if (!/^[a-z][a-z0-9+.-]*:/i.test(c)) c = c.includes('@') ? 'mailto:' + c : 'https://' + c;
+            if (c.startsWith('mailto:')) location.href = c; else window.open(c, '_blank', 'noopener');
+        }
+
+        // ============ Карты ============
+        function setLoading(text, hideAfterMs) {
+            const el = $('mapLoading');
+            if (!text) { el.style.display = 'none'; return; }
+            el.textContent = text; el.style.display = 'block';
+            if (hideAfterMs) setTimeout(() => { if (el.textContent === text) el.style.display = 'none'; }, hideAfterMs);
+        }
+        function destroyMap() { if (mapInstance) { try { mapInstance.remove(); } catch (e) {} mapInstance = null; } }
+        function startMap(title) {
+            if (typeof L === 'undefined') { alert('Карта не загрузилась. Проверьте интернет и обновите страницу.'); return null; }
+            const token = ++mapToken;
+            $('mapTitle').textContent = title;
+            $('mapModal').classList.add('active');
+            $('mapLegend').hidden = true; $('mapLegend').innerHTML = '';
+            setLoading('Загрузка карты…');
+            destroyMap();
+            const map = L.map('map');
+            mapInstance = map;
+            map.setView([52.03, 47.78], 12);
+            setTimeout(() => { if (mapInstance === map) map.invalidateSize(); }, 200);
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19
+            }).addTo(map);
+            return { map, token };
+        }
+        const alive = ctx => ctx.token === mapToken && mapInstance === ctx.map;
+        function closeMap() {
+            mapToken++;
+            $('mapModal').classList.remove('active');
+            $('mapLegend').hidden = true;
+            setLoading('');
+            destroyMap();
+        }
+
+        const ROUTE_API = {
+            driving: 'https://router.project-osrm.org/route/v1/driving/',
+            foot: 'https://routing.openstreetmap.de/routed-foot/route/v1/foot/'
+        };
+        async function getRoute(points, profile, useCache) {
+            const cs = points.map(p => `${p[1]},${p[0]}`).join(';');
+            const key = 'rt1:' + profile + ':' + hashStr(cs);
+            if (useCache) { const c = store.getJSON(key, null); if (c && c.geometry) return c; }
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 12000);
+            try {
+                const resp = await fetch(ROUTE_API[profile] + cs + '?overview=full&geometries=geojson', { signal: ctrl.signal });
+                const json = await resp.json();
+                if (json.code === 'Ok' && json.routes && json.routes[0]) {
+                    const res = { geometry: json.routes[0].geometry, duration: json.routes[0].duration };
+                    if (useCache) store.setJSON(key, res);
+                    return res;
+                }
+            } catch (e) { /* сеть или таймаут */ }
+            finally { clearTimeout(timer); }
+            return null;
+        }
+        function routePoints(r, dir) {
+            const pts = [], names = [];
+            stopsFor(r, dir).forEach(n => {
+                const c = DB.stops[n]; if (!c) return;
+                const last = pts[pts.length - 1];
+                if (last && last[0] === c[0] && last[1] === c[1]) return;
+                pts.push(c); names.push(n);
+            });
+            return { pts, names };
+        }
+        const dotIcon = color => L.divIcon({ className: '', html: `<div style="background:${color};width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 3px rgba(0,0,0,.5)"></div>`, iconSize: [14, 14], iconAnchor: [7, 7] });
+
+        async function openMap() {
+            const r = activeRoute();
+            const { pts, names } = routePoints(r, currentDirection);
+            if (!pts.length) return alert('Для этого маршрута нет остановок.');
+            const ctx = startMap(`${r.name} · ${dirTitle(r, currentDirection)}`);
+            if (!ctx) return;
+            const map = ctx.map;
+            pts.forEach((c, i) => {
+                const color = i === 0 ? '#28a745' : (i === pts.length - 1 ? '#6f42c1' : '#dc3545');
+                L.marker(c, { icon: dotIcon(color) }).addTo(map).bindPopup(esc(names[i]));
+            });
+            map.fitBounds(L.latLngBounds(pts), { padding: [40, 40] });
+            map.on('locationfound', e => L.circleMarker(e.latlng, { radius: 8, fillColor: '#007bff', fillOpacity: 1, color: '#fff', weight: 2 }).addTo(map));
+            map.on('locationerror', () => {});
+            map.locate({ setView: false });
+            if (pts.length < 2) return setLoading('');
+            setLoading('Прокладываем маршрут по дорогам…');
+            const rt = await getRoute(pts, 'driving', true);
+            if (!alive(ctx)) return;
+            if (rt) { L.geoJSON(rt.geometry, { style: { color: '#007bff', weight: 5, opacity: 0.8 } }).addTo(map); setLoading(''); }
+            else { L.polyline(pts, { color: '#007bff', weight: 4, dashArray: '5, 5' }).addTo(map); setLoading('Не удалось проложить по дорогам, показана прямая линия', 4000); }
+        }
+
+        const ROUTE_COLORS = ['#007bff', '#e83e8c', '#fd7e14', '#6f42c1', '#20c997', '#dc3545'];
+        let allLayers = {};
+        async function openAllRoutes() {
+            const ctx = startMap('Все маршруты (из Балакова)');
+            if (!ctx) return;
+            const map = ctx.map;
+            allLayers = {};
+            const bounds = [];
+            const legend = $('mapLegend');
+            legend.innerHTML = routes.map((r, i) => `<button class="legend-item" data-act="legend" data-id="${esc(r.id)}"><span class="legend-dot" style="background:${ROUTE_COLORS[i % ROUTE_COLORS.length]}"></span>${esc(r.name)}</button>`).join('');
+            legend.hidden = false;
+
+            const dots = [];
+            stopGroups.forEach(g => {
+                if (!g.coords) return;
+                bounds.push(g.coords);
+                const names = routes.filter(r => [...r.stopsLeft, ...(r.stopsRight || [])].some(n => nameToKey.get(n) === g.key)).map(r => shortName(r)).join(', ');
+                const dot = L.circleMarker(g.coords, { radius: 5, color: '#fff', weight: 1.5, fillColor: '#dc3545', fillOpacity: 1 }).addTo(map).bindPopup(`<b>${esc(g.name)}</b><br>${esc(names)}`);
+                dots.push(dot);
+            });
+            if (bounds.length) map.fitBounds(L.latLngBounds(bounds), { padding: [30, 30] });
+
+            setLoading('Прокладываем маршруты…');
+            let failed = 0;
+            await Promise.all(routes.map(async (r, i) => {
+                const { pts } = routePoints(r, 'left');
+                const layer = L.featureGroup().addTo(map);
+                allLayers[r.id] = layer;
+                if (pts.length < 2) return;
+                const color = ROUTE_COLORS[i % ROUTE_COLORS.length], weight = Math.max(3, 9 - 2 * i);
+                const rt = await getRoute(pts, 'driving', true);
+                if (!alive(ctx)) return;
+                if (rt) L.geoJSON(rt.geometry, { style: { color, weight, opacity: 0.85 } }).addTo(layer);
+                else { failed++; L.polyline(pts, { color, weight: Math.min(weight, 5), dashArray: '5, 5' }).addTo(layer); }
+            }));
+            if (!alive(ctx)) return;
+            routes.forEach(r => { const l = allLayers[r.id]; if (l && map.hasLayer(l)) l.bringToFront(); }); // широкие снизу, тонкие сверху
+            dots.forEach(d => d.bringToFront());
+            setLoading(failed ? 'Часть маршрутов показана прямыми линиями' : '', failed ? 4000 : 0);
+        }
+        function toggleLegend(id) {
+            const l = allLayers[id]; if (!l || !mapInstance) return;
+            const btn = document.querySelector(`.legend-item[data-id="${id}"]`);
+            if (mapInstance.hasLayer(l)) { mapInstance.removeLayer(l); if (btn) btn.classList.add('off'); }
+            else { mapInstance.addLayer(l); if (btn) btn.classList.remove('off'); }
+        }
+
+        async function openWalk(key) {
+            const g = stopGroups.get(key);
+            if (!g || !g.coords || !userPos) return toast('Сначала определите местоположение');
+            closeModal();
+            const ctx = startMap(`Путь до «${g.name}»`);
+            if (!ctx) return;
+            const map = ctx.map, u = [userPos.lat, userPos.lon];
+            L.circleMarker(u, { radius: 9, fillColor: '#007bff', fillOpacity: 1, color: '#fff', weight: 3 }).addTo(map).bindPopup('Вы здесь');
+            L.marker(g.coords, { icon: dotIcon('#dc3545') }).addTo(map).bindPopup(esc(g.name));
+            map.fitBounds(L.latLngBounds([u, g.coords]), { padding: [60, 60] });
+            setLoading('Строим пеший маршрут…');
+            const rt = await getRoute([u, g.coords], 'foot', false);
+            if (!alive(ctx)) return;
+            if (rt) {
+                L.geoJSON(rt.geometry, { style: { color: '#ff9800', weight: 5, opacity: 0.9 } }).addTo(map);
+                $('mapTitle').textContent = `До «${g.name}» · ~${Math.max(1, Math.round(rt.duration / 60))} мин пешком`;
+                setLoading('');
+            } else {
+                L.polyline([u, g.coords], { color: '#ff9800', weight: 4, dashArray: '5, 5' }).addTo(map);
+                const d = distanceMeters(u[0], u[1], g.coords[0], g.coords[1]);
+                $('mapTitle').textContent = `До «${g.name}» · ~${Math.max(1, Math.round(d * 1.3 / 80))} мин пешком`;
+                setLoading('Не удалось построить путь, показана прямая линия', 4000);
+            }
+        }
+
+        // ============ Геолокация ============
+        function distanceMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371000, rad = Math.PI / 180;
+            const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+            return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+        // Сначала точный GPS, при неудаче (не отказ в доступе) — грубое определение по сети/Wi-Fi
+        function getPosition(onOk, onFail) {
+            navigator.geolocation.getCurrentPosition(onOk, err => {
+                if (err.code === 1) return onFail(err);
+                navigator.geolocation.getCurrentPosition(onOk, onFail, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+            }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+        }
+        function findNearestStop() {
+            if (!navigator.geolocation) return alert('Геолокация не поддерживается этим браузером.');
+            const btn = $('nearBtn');
+            const reset = () => { btn.disabled = false; btn.textContent = '📡 Ближайшая остановка'; };
+            btn.disabled = true; btn.textContent = '📡 Определяем…';
+            getPosition(pos => {
+                reset();
+                userPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+                let best = null, bd = Infinity;
+                stopGroups.forEach(g => {
+                    if (!g.coords) return;
+                    const d = distanceMeters(userPos.lat, userPos.lon, g.coords[0], g.coords[1]);
+                    if (d < bd) { bd = d; best = g; }
+                });
+                if (!best) return alert('Не удалось определить остановку.');
+                showStopInfo(best.key, { dist: bd });
+            }, err => {
+                reset();
+                if (err.code === 1) alert('Доступ к геопозиции запрещён. Разрешите его в настройках браузера для этого сайта.');
+                else if (err.code === 3) alert('Не удалось определить местоположение вовремя. Попробуйте ещё раз.');
+                else alert('Не удалось определить местоположение.');
+            });
+        }
+
+        // ============ Тема, шрифт, баннер, установка ============
         function applyTheme(theme) {
             document.documentElement.setAttribute('data-theme', theme);
             $('themeBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
@@ -285,299 +970,124 @@
         }
         function toggleTheme() {
             const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-            store.set('theme', next);
-            applyTheme(next);
+            store.set('theme', next); applyTheme(next);
+        }
+        function initFont() { document.documentElement.setAttribute('data-scale', String(+store.get('fontScale') || 0)); }
+        function cycleFont() {
+            const n = ((+document.documentElement.getAttribute('data-scale') || 0) + 1) % 3;
+            store.set('fontScale', n);
+            document.documentElement.setAttribute('data-scale', String(n));
+            toast(['Размер текста: обычный', 'Размер текста: крупный', 'Размер текста: очень крупный'][n]);
         }
 
-        // ---------- Отрисовка ----------
-        function renderColumn(el, times) {
-            if (!times.length) { el.innerHTML = '<div class="empty-msg">Нет рейсов</div>'; return; }
-            const nowM = nowMinutes();
-            const nextIdx = times.findIndex(t => toMins(t) >= nowM);
-            let html = times.map((t, i) => {
-                const cls = i === nextIdx ? 'next' : (nextIdx === -1 || i < nextIdx ? 'past' : '');
-                const cd = i === nextIdx ? `<span class="countdown">${formatMins(toMins(t) - nowM)}</span>` : '';
-                return `<li class="time-item ${cls}">${t}${cd}</li>`;
-            }).join('');
-            if (nextIdx === -1) html += '<li class="no-more">На сегодня рейсов больше нет</li>';
-            el.innerHTML = html;
+        function renderBanner() {
+            const t = ((DB && DB.banner) || '').trim(), b = $('banner');
+            if (!t || store.get('bannerClosed') === hashStr(t)) { b.hidden = true; return; }
+            $('bannerText').textContent = t; b.hidden = false;
+        }
+        function closeBanner() { store.set('bannerClosed', hashStr(((DB && DB.banner) || '').trim())); $('banner').hidden = true; }
+        function renderFooter() {
+            $('updatedText').textContent = DB.updated ? `Расписание актуально на ${DB.updated}` : '';
+            $('reportBtn').hidden = !(DB.contact && DB.contact.trim());
         }
 
-        function renderSchedule() {
-            const active = getActive();
-            $('titleLeft').textContent = active.leftTitle;
-            $('titleRight').textContent = active.rightTitle;
-            renderColumn($('listLeft'), active.leftTimes);
-            renderColumn($('listRight'), active.rightTimes);
+        function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+        function showInstall(ios) {
+            $('installText').textContent = ios ? 'Чтобы добавить на экран: нажмите «Поделиться» → «На экран Домой».' : 'Установите приложение на главный экран: откроется как обычное, даже без интернета.';
+            $('installBtn').hidden = ios;
+            $('installCard').hidden = false;
         }
+        async function doInstall() {
+            if (!deferredInstall) return;
+            deferredInstall.prompt();
+            try { await deferredInstall.userChoice; } catch (e) {}
+            deferredInstall = null; $('installCard').hidden = true;
+        }
+        function closeInstall() { store.set('installDismissed', '1'); $('installCard').hidden = true; }
+        // Слушатели ставим сразу, пока страница грузит данные: браузер может прислать событие рано
+        if (!isStandalone() && store.get('installDismissed') !== '1') {
+            window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; showInstall(false); });
+            if (/iphone|ipad|ipod/i.test(navigator.userAgent)) showInstall(true);
+        }
+        window.addEventListener('appinstalled', () => { $('installCard').hidden = true; deferredInstall = null; });
 
-        function matchingRoutes(query) {
-            const q = norm(query);
-            return data[currentDay].filter(r => {
-                if (!q) return true;
-                return norm(r.name).includes(q) || [...r.stopsLeft, ...r.stopsRight].some(s => norm(s).includes(q));
-            });
-        }
-
-        function renderTabs() {
-            const tabs = $('routeTabs');
-            const list = matchingRoutes($('searchBox').value);
-            tabs.innerHTML = '';
-            if (!list.length) { tabs.innerHTML = '<div class="empty-msg" style="padding:10px 0">Ничего не найдено</div>'; return; }
-            list.forEach(r => {
-                const btn = document.createElement('button');
-                btn.className = 'route-btn' + (r.id === currentRouteId ? ' active' : '');
-                btn.textContent = r.name;
-                btn.onclick = () => selectRoute(r.id);
-                tabs.appendChild(btn);
-            });
-        }
-
-        function selectRoute(id) {
-            currentRouteId = id;
-            store.set('savedRoute', id);
-            renderTabs();
-            renderSchedule();
-            const act = document.querySelector('.route-btn.active');
-            if (act && act.scrollIntoView) act.scrollIntoView({ inline: 'center', block: 'nearest' });
-        }
-
-        function updateDayButtons() {
-            $('dayWeekdays').classList.toggle('active', currentDay === 'weekdays');
-            $('dayWeekends').classList.toggle('active', currentDay === 'weekends');
-        }
-
-        function changeDay(day) {
-            currentDay = day;
-            updateDayButtons();
-            renderTabs();
-            renderSchedule();
-        }
-
-        function setDirection(dir) {
-            currentDirection = dir;
-            $('colLeft').classList.toggle('selected', dir === 'left');
-            $('colRight').classList.toggle('selected', dir === 'right');
-        }
-
-        function onSearch() {
-            const list = matchingRoutes($('searchBox').value);
-            // если текущий маршрут не подходит под поиск — переключаемся на первый найденный
-            if (list.length && !list.some(r => r.id === currentRouteId)) {
-                currentRouteId = list[0].id;
-                store.set('savedRoute', currentRouteId);
-                renderSchedule();
-            }
-            renderTabs();
-        }
-
-        // ---------- Окна ----------
-        function openModal(title, html) {
-            $('modalTitle').textContent = title;
-            $('modalBody').innerHTML = html;
-            $('modal').classList.add('active');
-        }
-        function closeModal() { $('modal').classList.remove('active'); }
-        $('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(); });
+        // ============ События ============
+        const handlers = {
+            closeModal, closeMap, reload: () => location.reload(),
+            theme: toggleTheme, font: cycleFont,
+            day: el => changeDay(el.dataset.day),
+            dir: el => setDirection(el.dataset.dir),
+            route: el => selectRoute(el.dataset.id),
+            openRoute: el => openRoute(el.dataset.id, el.dataset.dir, el.dataset.day),
+            stops: showStops, map: openMap, near: findNearestStop, pick: openStopPicker,
+            trip: () => openTrip(), allmap: openAllRoutes,
+            stopInfo: el => { hideSuggest(); showStopInfo(el.dataset.key, { fromPicker: el.dataset.from === 'pick' }); },
+            tripFrom: el => openTrip(el.dataset.key, ''), tripTo: el => openTrip('', el.dataset.key),
+            walk: el => openWalk(el.dataset.key), tripSwap,
+            pins: openPins, pin: el => pinCurrent(el.dataset.label), unpin: el => unpin(+el.dataset.i), openPin: el => openPin(+el.dataset.i),
+            share: shareLink, report: reportError, install: doInstall, installClose: closeInstall,
+            bannerClose: closeBanner, legend: el => toggleLegend(el.dataset.id)
+        };
+        document.addEventListener('click', e => {
+            if (e.target === $('modal')) return closeModal();
+            if (!e.target.closest('.search-wrap')) hideSuggest();
+            const el = e.target.closest('[data-act]');
+            if (!el) return;
+            const h = handlers[el.dataset.act];
+            if (h) h(el, e);
+        });
+        document.addEventListener('input', e => {
+            const el = e.target.closest('[data-act]'); if (!el) return;
+            if (el.dataset.act === 'search') onSearch();
+            else if (el.dataset.act === 'pickFilter') renderPickList();
+        });
+        document.addEventListener('change', e => {
+            const el = e.target.closest('[data-act]');
+            if (el && el.dataset.act === 'tripChange') renderTrip();
+        });
         document.addEventListener('keydown', e => {
             if (e.key !== 'Escape') return;
             if ($('mapModal').classList.contains('active')) closeMap(); else closeModal();
         });
+        window.addEventListener('hashchange', () => { if (!DB) return; applyHash(); renderAll(); });
+        window.addEventListener('offline', () => toast('Нет интернета: расписание работает, карта может не открыться'));
+        window.addEventListener('online', () => toast('Интернет снова есть'));
 
-        function showStops() {
-            const active = getActive();
-            const stops = stopsFor(active, currentDirection);
-            const html = stops.length
-                ? '<ul class="stops-list">' + stops.map(s => `<li class="stop-item">${esc(s)}</li>`).join('') + '</ul>'
-                : '<div class="empty-msg">Нет данных.</div>';
-            openModal(`${active.name} · ${dirTitle(active, currentDirection)}`, html);
+        // ============ Запуск ============
+        let lastKey = '';
+        function tick() {
+            NOW = nowInfo();
+            $('clock').textContent = `${pad(NOW.h)}:${pad(NOW.mi)}`;
+            if (!DB) return;
+            const key = `${NOW.y}-${NOW.m}-${NOW.d} ${NOW.h}:${NOW.mi}`;
+            if (key === lastKey) return;
+            lastKey = key;
+            TODAY = dayInfo(NOW.y, NOW.m, NOW.d);
+            if (viewDayAuto && viewDay !== TODAY.type) { viewDay = TODAY.type; updateDayButtons(); renderTabs(); }
+            renderSchedule(); renderNextCard(); renderHoliday();
         }
 
-        // ---------- Карта ----------
-        function setLoading(text, hideAfterMs) {
-            const el = $('mapLoading');
-            if (!text) { el.style.display = 'none'; return; }
-            el.textContent = text;
-            el.style.display = 'block';
-            if (hideAfterMs) setTimeout(() => { if (el.textContent === text) el.style.display = 'none'; }, hideAfterMs);
-        }
+        async function init() {
+            initTheme(); initFont();
+            NOW = nowInfo();
+            $('clock').textContent = `${pad(NOW.h)}:${pad(NOW.mi)}`;
+            setInterval(tick, 1000);
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastKey = ''; tick(); } });
 
-        function destroyMap() {
-            if (mapInstance) { try { mapInstance.remove(); } catch (e) {} mapInstance = null; }
-        }
+            if (!await loadData()) return;
+            TODAY = dayInfo(NOW.y, NOW.m, NOW.d);
+            viewDay = TODAY.type; viewDayAuto = true;
+            if (!routeById(currentRouteId)) currentRouteId = routes[0].id;
+            applyHash();
+            renderBanner(); renderFooter(); renderAll();
+            lastKey = `${NOW.y}-${NOW.m}-${NOW.d} ${NOW.h}:${NOW.mi}`;
 
-        function hashStr(s) {
-            let h = 5381;
-            for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
-            return (h >>> 0).toString(36);
-        }
-
-        async function getRoadGeometry(points) {
-            const coordsString = points.map(p => `${p[1]},${p[0]}`).join(';');
-            const key = 'osrm1:' + hashStr(coordsString);
-            const cached = store.get(key);
-            if (cached) { try { return JSON.parse(cached); } catch (e) {} }
-            const ctrl = new AbortController();
-            const timer = setTimeout(() => ctrl.abort(), 12000);
-            try {
-                const resp = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordsString}?overview=full&geometries=geojson`, { signal: ctrl.signal });
-                const json = await resp.json();
-                if (json.code === 'Ok' && json.routes && json.routes[0]) {
-                    const geom = json.routes[0].geometry;
-                    store.set(key, JSON.stringify(geom));
-                    return geom;
-                }
-            } catch (e) { /* сеть недоступна или таймаут */ }
-            finally { clearTimeout(timer); }
-            return null;
-        }
-
-        async function openMap() {
-            if (typeof L === 'undefined') return alert('Карта не загрузилась. Проверьте интернет и обновите страницу.');
-            const active = getActive();
-            const stops = stopsFor(active, currentDirection);
-
-            const points = [], names = [];
-            stops.forEach(n => {
-                const c = stopCoords[n];
-                if (!c) return;
-                const last = points[points.length - 1];
-                if (last && last[0] === c[0] && last[1] === c[1]) return;
-                points.push(c); names.push(n);
-            });
-            if (!points.length) return alert('Для этого маршрута нет остановок.');
-
-            const token = ++mapToken;
-            $('mapTitle').textContent = `${active.name} · ${dirTitle(active, currentDirection)}`;
-            $('mapModal').classList.add('active');
-            setLoading('Загрузка карты…');
-
-            destroyMap();
-            const map = L.map('map').setView(points[0], 13);
-            mapInstance = map;
-            setTimeout(() => { if (mapInstance === map) map.invalidateSize(); }, 200);
-
-            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 19
-            }).addTo(map);
-
-            points.forEach((c, i) => {
-                const color = i === 0 ? '#28a745' : (i === points.length - 1 ? '#6f42c1' : '#dc3545');
-                L.marker(c, { icon: L.divIcon({ className: '', html: `<div style="background:${color};width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 3px rgba(0,0,0,.5)"></div>`, iconSize: [14, 14], iconAnchor: [7, 7] }) })
-                    .addTo(map).bindPopup(esc(names[i]));
-            });
-            map.fitBounds(L.latLngBounds(points), { padding: [40, 40] });
-
-            map.on('locationfound', e => {
-                L.circleMarker(e.latlng, { radius: 8, fillColor: '#007bff', fillOpacity: 1, color: '#fff', weight: 2 }).addTo(map);
-            });
-            map.on('locationerror', () => {});
-            map.locate({ setView: false });
-
-            if (points.length > 1) {
-                setLoading('Прокладываем маршрут по дорогам…');
-                const geom = await getRoadGeometry(points);
-                if (token !== mapToken || mapInstance !== map) return; // карту закрыли или открыли заново
-                if (geom) {
-                    L.geoJSON(geom, { style: { color: '#007bff', weight: 5, opacity: 0.8 } }).addTo(map);
-                    setLoading('');
-                } else {
-                    L.polyline(points, { color: '#007bff', weight: 4, dashArray: '5, 5' }).addTo(map);
-                    setLoading('Не удалось проложить по дорогам, показана прямая линия', 4000);
-                }
-            } else {
-                setLoading('');
+            if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+                navigator.serviceWorker.register('sw.js').catch(() => {});
             }
         }
-
-        function closeMap() {
-            mapToken++;
-            $('mapModal').classList.remove('active');
-            setLoading('');
-            destroyMap();
-        }
-
-        // ---------- Ближайшая остановка ----------
-        function distanceMeters(lat1, lon1, lat2, lon2) {
-            const R = 6371000, rad = Math.PI / 180;
-            const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
-            const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
-            return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        }
-
-        function pickRoute(id) {
-            $('searchBox').value = '';
-            selectRoute(id);
-            closeModal();
-        }
-
-        // Сначала точный GPS, при неудаче (не отказ в доступе) — грубое определение по сети/Wi-Fi
-        function getPosition(onOk, onFail) {
-            navigator.geolocation.getCurrentPosition(onOk, err => {
-                if (err.code === 1) return onFail(err);
-                navigator.geolocation.getCurrentPosition(onOk, onFail, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
-            }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
-        }
-
-        function findNearestStop() {
-            if (!navigator.geolocation) return alert('Геолокация не поддерживается этим браузером.');
-            const btn = $('nearBtn');
-            const reset = () => { btn.disabled = false; btn.textContent = '📡 Ближайшая остановка'; };
-            btn.disabled = true; btn.textContent = '📡 Определяем…';
-
-            getPosition(pos => {
-                reset();
-                const { latitude, longitude } = pos.coords;
-                const routes = data[currentDay];
-                const names = new Set();
-                routes.forEach(r => [...r.stopsLeft, ...r.stopsRight].forEach(s => names.add(s)));
-
-                let best = null, bestDist = Infinity;
-                names.forEach(name => {
-                    const c = stopCoords[name];
-                    if (!c) return;
-                    const d = distanceMeters(latitude, longitude, c[0], c[1]);
-                    if (d < bestDist) { bestDist = d; best = name; }
-                });
-                if (!best) return alert('Не удалось определить остановку.');
-
-                const bc = stopCoords[best];
-                const sameSpot = n => stopCoords[n] && stopCoords[n][0] === bc[0] && stopCoords[n][1] === bc[1];
-                const here = routes.filter(r => [...r.stopsLeft, ...r.stopsRight].some(sameSpot));
-
-                const distText = bestDist < 1000 ? `${Math.round(bestDist)} м` : `${(bestDist / 1000).toFixed(1)} км`;
-                const walk = Math.max(1, Math.round(bestDist / 80));
-                const far = bestDist > 5000;
-                const html =
-                    `<div class="near-name">${esc(best)}</div>` +
-                    `<div class="near-dist">≈ ${distText}${far ? '' : ` · около ${walk} мин пешком`}</div>` +
-                    (far ? '<div class="near-warn">Вы далеко от остановок этих маршрутов. Возможно, геопозиция определена неточно.</div>' : '') +
-                    '<div class="near-title">Маршруты на этой остановке (нажмите, чтобы открыть расписание):</div>' +
-                    here.map(r => `<button class="near-route" onclick="pickRoute('${r.id}')">${esc(r.name)}</button>`).join('');
-                openModal('Ближайшая остановка', html);
-            }, err => {
-                reset();
-                if (err.code === 1) alert('Доступ к геопозиции запрещён. Разрешите его в настройках браузера для этого сайта.');
-                else if (err.code === 3) alert('Не удалось определить местоположение вовремя. Попробуйте ещё раз.');
-                else alert('Не удалось определить местоположение.');
-            });
-        }
-
-        // ---------- Запуск ----------
-        let lastMinuteKey = -1;
-        function tick() {
-            const n = nowInfo();
-            $('clock').textContent = `${pad(n.h)}:${pad(n.m)}`;
-            const key = n.h * 60 + n.m;
-            if (key !== lastMinuteKey) { lastMinuteKey = key; renderSchedule(); }
-        }
-
-        initTheme();
-        updateDayButtons();
-        renderTabs();
-        tick();
-        setInterval(tick, 1000);
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastMinuteKey = -1; tick(); } });
+        init();
+    })();
     </script>
 </body>
 </html>
